@@ -302,6 +302,19 @@ var PLANLY_I18N = {
   "Следующий месяц": "Next month",
   "+{n} ещё": "+{n} more",
   "Календарь и дела": "Calendar & Tasks",
+  "Особые дни": "Special days",
+  "Особый день": "Special day",
+  "Название": "Name",
+  "Целевая дата": "Target date",
+  "Каждый год": "Repeat every year",
+  "Красный день": "Mark as red day",
+  "Добавить": "Add",
+  "Пока пусто": "Nothing here yet",
+  "Введите название": "Enter a name",
+  "Укажите дату": "Choose a date",
+  "Например: экзамен": "e.g. Final exam",
+  "Например: день рождения": "e.g. Mom's birthday",
+  "Бежевый": "Beige",
   "ЗАДАЧИ": "TASKS",
   "РАСПИСАНИЕ": "TIME TABLE",
   "Записать дело…": "Write a task…",
@@ -1657,6 +1670,19 @@ var PLANLY_I18N = {
   "Следующий месяц": "다음 달",
   "+{n} ещё": "+{n}건",
   "Календарь и дела": "달력 & 할일",
+  "Особые дни": "특별한 날",
+  "Особый день": "특별한 날",
+  "Название": "이름",
+  "Целевая дата": "목표 날짜",
+  "Каждый год": "매년 반복",
+  "Красный день": "빨간 날로 표시",
+  "Добавить": "추가",
+  "Пока пусто": "아직 없어요",
+  "Введите название": "이름을 입력하세요",
+  "Укажите дату": "날짜를 고르세요",
+  "Например: экзамен": "예: 수능",
+  "Например: день рождения": "예: 엄마 생신",
+  "Бежевый": "베이지",
   "ЗАДАЧИ": "TASKS",
   "РАСПИСАНИЕ": "TIME TABLE",
   "Записать дело…": "할 일 적기…",
@@ -1668,15 +1694,15 @@ var PLANLY_I18N = {
 <style>
 :root{
   color-scheme: light dark;
-  --bg:#f2f2f7; --surface:#fff; --surface-2:#fff; --field:rgba(120,120,128,.08);
-  --text:#0b0b0c; --text-2:#6c6c70; --text-3:#a5a5aa;
-  --sep:rgba(60,60,67,.16); --grid:rgba(60,60,67,.09);
+  --bg:#f3eee5; --surface:#fbf8f2; --surface-2:#fffdf8; --field:rgba(120,96,64,.08);
+  --text:#3a332d; --text-2:#7a6f64; --text-3:#aca294;
+  --sep:rgba(110,88,58,.17); --grid:rgba(110,88,58,.10);
   --acc-l:23,160,94; --acc-d:48,217,127;
   --accent:rgb(var(--acc-l)); --accent-soft:rgba(var(--acc-l),.12); --accent-line:rgba(var(--acc-l),.26);
   --red:#ff3b30; --orange:#ff9500; --green:#17a05e; --gray:#8e8e93;
-  --chip:rgba(120,120,128,.10); --chip-2:rgba(120,120,128,.16);
-  --block:rgba(120,120,128,.10);
-  --shadow:0 8px 30px rgba(0,0,0,.12);
+  --chip:rgba(120,96,64,.09); --chip-2:rgba(120,96,64,.16);
+  --block:rgba(120,96,64,.09);
+  --shadow:0 8px 30px rgba(80,60,30,.13);
   --hour:64px; --gutter:52px; --r:14px;
   --st:env(safe-area-inset-top,0px); --sb:env(safe-area-inset-bottom,0px);
 }
@@ -1702,6 +1728,7 @@ var PLANLY_I18N = {
   --block:rgba(120,120,128,.18);
   --shadow:0 8px 30px rgba(0,0,0,.5);
 }
+:root[data-accent="sand"]{--acc-l:166,120,78;--acc-d:214,172,126}
 :root[data-accent="blue"]{--acc-l:10,124,255;--acc-d:10,132,255}
 :root[data-accent="indigo"]{--acc-l:88,86,214;--acc-d:94,92,230}
 :root[data-accent="purple"]{--acc-l:175,82,222;--acc-d:191,90,242}
@@ -1782,8 +1809,8 @@ button{background:none;border:0;padding:0;cursor:pointer}
   .mc-c .ev,.mc-c .mc-more{font-size:11.5px;line-height:15px}
 }
 /* ---- «страница дня»: две карточки TASKS | TIME TABLE в духе стандартных приложений iOS ---- */
-:root{--pl-grid:rgba(60,60,67,.022);--pl-line:rgba(60,60,67,.09);--pl-cell:rgba(60,60,67,.06);--pl-ink:#8a8a8e;
-  --pl-s:62%;--pl-l:86%;--pl-dl:58%;--sat:#1f6fd6;--sun:#d8353b}
+:root{--pl-grid:rgba(110,88,58,.025);--pl-line:rgba(110,88,58,.10);--pl-cell:rgba(110,88,58,.07);--pl-ink:#8f8478;
+  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#3b6db3;--sun:#c9423a}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){--pl-grid:rgba(235,235,245,.022);--pl-line:rgba(235,235,245,.09);--pl-cell:rgba(235,235,245,.055);
     --pl-ink:#8d8d93;--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#64a8ff;--sun:#ff6b63}
@@ -1797,6 +1824,31 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .pl-date{font-size:20px;font-weight:600;letter-spacing:-.3px;padding:0 4px 10px;color:var(--text)}
 .pl-date.sat{color:var(--sat)}
 .pl-date.sun{color:var(--sun)}
+/* ---- праздники, особые дни, D-day ---- */
+.mc-top{display:flex;align-items:baseline;gap:3px;min-width:0}
+.mc-top .n{flex:none}
+.mc-tag{flex:1;min-width:0;font-size:9.5px;line-height:15px;font-weight:500;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-tag.red,.mc-c.red .n,.mc-c.red.today .n{color:var(--sun)}
+@media (min-width:700px){ .mc-tag{font-size:11px} }
+.hb{display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
+.hb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media (max-width:600px){
+  #v-cal .hd{gap:4px;padding-left:14px;padding-right:12px}
+  #v-cal .hd h1{font-size:20px;letter-spacing:-.6px}
+  #v-cal .hd .today-pill{padding:6px 8px}
+  .hb{width:30px;height:30px;padding:0;justify-content:center}
+  .hb span{display:none}
+  #v-cal .hd .ib{width:30px;height:30px}
+}
+.pl-dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 4px 10px}
+.pl-dh .pl-date{padding:0 6px 0 0}
+.pl-dd{font-size:12.5px;font-weight:600;line-height:1;padding:6px 10px;border-radius:14px;background:var(--accent-soft);color:var(--accent);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-dd.dd-now{background:var(--accent);color:var(--surface)}
+.sx-list .row{cursor:pointer}
+.sx-list .row .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sx-meta{font-size:13px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sx-empty{padding:18px 4px;text-align:center;color:var(--text-3);font-size:14px}
+.sx-in{flex:2;min-width:0;background:transparent;border:0;outline:none;font-size:15px;color:var(--text);text-align:right}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,41%,320px);column-gap:8px;align-items:stretch}
 .pl-col{display:flex;flex-direction:column;min-width:0;background-color:var(--surface);border-radius:12px;padding:2px 10px 8px;
   background-image:linear-gradient(var(--pl-grid) 1px,transparent 1px),linear-gradient(90deg,var(--pl-grid) 1px,transparent 1px);
@@ -2172,6 +2224,8 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <h1 id="mcTitle"></h1>
       </div>
       <div class="grow"></div>
+      <button class="hb" id="mcSpec" aria-label="Особые дни" data-i18n-aria="Особые дни"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span data-i18n="Особые дни">Особые дни</span></button>
+      <button class="hb" id="mcDday" aria-label="D-day"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg><span>D-day</span></button>
       <button class="ib" id="mcPrev" aria-label="Предыдущий месяц" data-i18n-aria="Предыдущий месяц"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="ib" id="mcNext" aria-label="Следующий месяц" data-i18n-aria="Следующий месяц"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
       <button class="today-pill" id="mcToday" data-i18n="Сегодня">Сегодня</button>
@@ -2300,8 +2354,8 @@ function translateStatic(){
 }
 
 var KEY='planly.v1';
-var DEF={theme:'auto',dayStart:7,dayEnd:23,hour:64,snap:5,dur:60,mode:'scale',accent:'green',lang:'auto'};
-var ACCENTS=[['green',tr('Зелёный'),'23,160,94'],['blue',tr('Синий'),'10,124,255'],['indigo',tr('Индиго'),'88,86,214'],
+var DEF={theme:'light',dayStart:7,dayEnd:23,hour:64,snap:5,dur:60,mode:'scale',accent:'sand',lang:'auto',beige:1};
+var ACCENTS=[['sand',tr('Бежевый'),'166,120,78'],['green',tr('Зелёный'),'23,160,94'],['blue',tr('Синий'),'10,124,255'],['indigo',tr('Индиго'),'88,86,214'],
   ['purple',tr('Фиолетовый'),'175,82,222'],['pink',tr('Розовый'),'224,64,124'],['teal',tr('Бирюзовый'),'18,165,178'],['graphite',tr('Графит'),'72,72,74']];
 var WD=(function(){
   var out=[], base=new Date(2024,0,1); // понедельник
@@ -2312,14 +2366,14 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 02:31'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 02:58'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
 var URGENT=3;
 
 /* ---------- state ---------- */
-var S={tasks:[],folders:[],notes:[],series:[],settings:Object.assign({},DEF),del:{},settingsUpd:0,date:'',view:'day',folderSel:'all'};
+var S={tasks:[],folders:[],notes:[],series:[],special:[],ddays:[],settings:Object.assign({},DEF),del:{},settingsUpd:0,date:'',view:'day',folderSel:'all'};
 
 function load(){
   try{
@@ -2330,15 +2384,22 @@ function load(){
       normFolders();
       S.notes=(raw.notes||[]).map(normalizeNote);
       S.series=(raw.series||[]).map(normalizeSeries);
+      S.special=(raw.special||[]).map(normalizeSpecial);
+      S.ddays=(raw.ddays||[]).map(normalizeDday);
       S.settings=Object.assign({},DEF,raw.settings||{});
-      S.del=raw.del||{}; S.settingsUpd=raw.settingsUpd||0;
+      if(!(raw.settings&&raw.settings.beige)){   // один раз: светлая бежевая тема становится основной
+        if(S.settings.theme==='auto') S.settings.theme='light';
+        if(S.settings.accent==='green') S.settings.accent='sand';
+        S.settings.beige=1; raw.stampSettings=1;
+      }
+      S.del=raw.del||{}; S.settingsUpd=raw.stampSettings?Date.now():(raw.settingsUpd||0);
     }
   }catch(e){}
 }
 function save(){
   if(!applyingRemote) stampChanges();
   try{ localStorage.setItem(KEY,JSON.stringify(
-    {tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,settings:S.settings,del:S.del,settingsUpd:S.settingsUpd})); }catch(e){}
+    {tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,special:S.special,ddays:S.ddays,settings:S.settings,del:S.del,settingsUpd:S.settingsUpd})); }catch(e){}
   if(!applyingRemote) scheduleSync();
 }
 
@@ -2351,6 +2412,9 @@ function buildShadow(){
   S.tasks.forEach(function(t){shadow.t[t.id]=bareJSON(t);});
   S.folders.forEach(function(f){shadow.f[f.id]=bareJSON(f);});
   S.notes.forEach(function(x){shadow.n[x.id]=bareJSON(x);});
+  shadow.p={}; shadow.d={};
+  S.special.forEach(function(x){shadow.p[x.id]=bareJSON(x);});
+  S.ddays.forEach(function(x){shadow.d[x.id]=bareJSON(x);});
 }
 function stampChanges(){
   if(!shadow){ buildShadow(); return; }
@@ -2377,8 +2441,24 @@ function stampChanges(){
     if(shadow.r[x.id]!==bareJSON(x)){ x.upd=now; delete S.del[x.id]; }
   });
   Object.keys(shadow.r).forEach(function(id){ if(!seenR[id]) S.del[id]=now; });
+  [['special','p'],['ddays','d']].forEach(function(k){
+    var seen={}, sh=shadow[k[1]]||{};
+    S[k[0]].forEach(function(x){
+      seen[x.id]=1;
+      if(sh[x.id]!==bareJSON(x)){ x.upd=now; delete S.del[x.id]; }
+    });
+    Object.keys(sh).forEach(function(id){ if(!seen[id]) S.del[id]=now; });
+  });
   if(JSON.stringify(S.settings)!==shadow.s) S.settingsUpd=now;
   buildShadow();
+}
+var ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
+function normalizeSpecial(x){
+  return {id:x.id||uid(),date:ISO_RE.test(x.date||'')?x.date:todayISO(),name:String(x.name||''),
+    yearly:!!x.yearly,red:!!x.red,upd:x.upd||0};
+}
+function normalizeDday(x){
+  return {id:x.id||uid(),name:String(x.name||''),date:ISO_RE.test(x.date||'')?x.date:todayISO(),upd:x.upd||0};
 }
 function normalizeSeries(x){
   return {id:x.id||uid(),title:x.title||'',note:x.note||'',start:(typeof x.start==='number')?x.start:9*60,
@@ -3505,6 +3585,16 @@ function monthLabel(iso){
   return l.charAt(0).toUpperCase()+l.slice(1);
 }
 function renderCal(){ renderCalGrid(); renderPlanner(); }
+/* праздники Кореи 2026–2030 (без сети); имена по-корейски, для других языков — по-английски */
+var HOL={"2026-01-01":"신정","2026-02-16":"설날","2026-02-17":"설날","2026-02-18":"설날","2026-03-01":"삼일절","2026-03-02":"대체공휴일","2026-05-05":"어린이날","2026-05-24":"부처님오신날","2026-05-25":"대체공휴일","2026-06-03":"지방선거","2026-06-06":"현충일","2026-08-15":"광복절","2026-08-17":"대체공휴일","2026-09-24":"추석","2026-09-25":"추석","2026-09-26":"추석","2026-10-03":"개천절","2026-10-05":"대체공휴일","2026-10-09":"한글날","2026-12-25":"성탄절","2027-01-01":"신정","2027-02-06":"설날","2027-02-07":"설날","2027-02-08":"설날","2027-02-09":"대체공휴일","2027-03-01":"삼일절","2027-05-05":"어린이날","2027-05-13":"부처님오신날","2027-06-06":"현충일","2027-08-15":"광복절","2027-08-16":"대체공휴일","2027-09-14":"추석","2027-09-15":"추석","2027-09-16":"추석","2027-10-03":"개천절","2027-10-04":"대체공휴일","2027-10-09":"한글날","2027-10-11":"대체공휴일","2027-12-25":"성탄절","2027-12-27":"대체공휴일","2028-01-01":"신정","2028-01-25":"설날","2028-01-26":"설날","2028-01-27":"설날","2028-03-01":"삼일절","2028-04-12":"국회의원선거","2028-05-02":"부처님오신날","2028-05-05":"어린이날","2028-06-06":"현충일","2028-08-15":"광복절","2028-10-02":"추석","2028-10-03":"추석·개천절","2028-10-04":"추석","2028-10-05":"대체공휴일","2028-10-09":"한글날","2028-12-25":"성탄절","2029-01-01":"신정","2029-02-12":"설날","2029-02-13":"설날","2029-02-14":"설날","2029-03-01":"삼일절","2029-05-05":"어린이날","2029-05-07":"대체공휴일","2029-05-20":"부처님오신날","2029-05-21":"대체공휴일","2029-06-06":"현충일","2029-08-15":"광복절","2029-09-21":"추석","2029-09-22":"추석","2029-09-23":"추석","2029-09-24":"대체공휴일","2029-10-03":"개천절","2029-10-09":"한글날","2029-12-25":"성탄절","2030-01-01":"신정","2030-02-02":"설날","2030-02-03":"설날","2030-02-04":"설날","2030-02-05":"대체공휴일","2030-03-01":"삼일절","2030-05-05":"어린이날","2030-05-06":"대체공휴일","2030-05-09":"부처님오신날","2030-06-06":"현충일","2030-08-15":"광복절","2030-09-11":"추석","2030-09-12":"추석","2030-09-13":"추석","2030-10-03":"개천절","2030-10-09":"한글날","2030-12-25":"성탄절"};
+var HOL_EN={'신정':"New Year's Day",'설날':'Seollal','삼일절':'Independence Movement Day','대체공휴일':'Substitute holiday',
+  '어린이날':"Children's Day",'부처님오신날':"Buddha's Birthday",'현충일':'Memorial Day','광복절':'Liberation Day',
+  '추석':'Chuseok','개천절':'National Foundation Day','한글날':'Hangeul Day','성탄절':'Christmas',
+  '지방선거':'Local elections','국회의원선거':'General election'};
+function holName(n){ return LANG==='ko'?n:n.split('·').map(function(x){ return HOL_EN[x]||x; }).join(' · '); }
+function specialsOn(iso){
+  return S.special.filter(function(x){ return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5)); });
+}
 function renderCalGrid(){
   if(!MC.sel) MC.sel=todayISO();
   if(!MC.month) MC.month=MC.sel.slice(0,8)+'01';
@@ -3515,8 +3605,10 @@ function renderCalGrid(){
   for(i=0;i<rows*7;i++){
     var d=new Date(y,m,1-lead+i), iso=isoOf(d);
     var list=(by[iso]||[]).sort(function(a,b){ return (calDone(a)-calDone(b))||calOrder(a,b); });
-    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'">'+
-      '<span class="n">'+d.getDate()+'</span>'+
+    var hol=HOL[iso], sp=specialsOn(iso), red=!!hol||sp.some(function(x){ return x.red; });
+    var tags=(hol?[holName(hol)]:[]).concat(sp.map(function(x){ return x.name; })).join(', ');
+    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(red?' red':'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+'>'+
+      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(tags?'<span class="mc-tag'+(red?' red':'')+'">'+esc(tags)+'</span>':'')+'</span>'+
       list.slice(0,3).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
       (list.length>3?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-3}))+'</span>':'')+
     '</button>';
@@ -3531,6 +3623,77 @@ function calToggle(t){
   else t.chk=Date.now();
   save(); render();
 }
+/* D-day: считаем от выбранного дня; ближайшие первыми */
+function ddLabel(target,from){
+  var n=Math.round((fromISO(target).getTime()-fromISO(from).getTime())/864e5);
+  return n>0?'D-'+n:(n===0?'D-DAY':'D+'+(-n));
+}
+function ddChips(sel){
+  var base=fromISO(sel).getTime();
+  return S.ddays.map(function(x){ return {x:x,n:Math.round((fromISO(x.date).getTime()-base)/864e5)}; })
+    .sort(function(a,b){ return (Math.abs(a.n)-Math.abs(b.n))||(b.n-a.n); })
+    .map(function(o){ return '<span class="pl-dd'+(o.n===0?' dd-now':'')+'">'+esc(o.x.name)+' '+ddLabel(o.x.date,sel)+'</span>'; }).join('');
+}
+function sxDate(iso,yearly){
+  var o=yearly?{month:'short',day:'numeric'}:{year:'numeric',month:'short',day:'numeric'};
+  return fromISO(iso).toLocaleDateString(LOCALE,o);
+}
+/* список особых дней ('s') или D-day ('d') */
+function sxList(kind){
+  var isD=kind==='d', arr=isD?S.ddays:S.special;
+  var items=arr.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
+  var sh=openSheet(
+    '<div class="sh-h"><button class="tb" id="xClose">'+tr('Закрыть')+'</button><div class="t">'+(isD?'D-day':tr('Особые дни'))+'</div>'+
+    '<button class="tb r strong" id="xAdd">'+tr('Добавить')+'</button></div>'+
+    '<div class="sh-b">'+(items.length?'<div class="card sx-list">'+items.map(function(x){
+      var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,todayISO()):sxDate(x.date,x.yearly)+(x.yearly?' · '+tr('Каждый год'):'');
+      return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(!isD&&x.red?' style="color:var(--sun)"':'')+'>'+esc(x.name)+'</span>'+
+        '<span class="sx-meta">'+esc(meta)+'</span></div>';
+    }).join('')+'</div>':'<div class="sx-empty">'+tr('Пока пусто')+'</div>')+'</div>');
+  $('#xClose',sh).addEventListener('click',closeSheet);
+  $('#xAdd',sh).addEventListener('click',function(){ sxEdit(kind,null); });
+  Array.prototype.forEach.call(sh.querySelectorAll('.sx-list .row'),function(r){
+    r.addEventListener('click',function(){
+      var it=arr.filter(function(x){ return x.id===r.dataset.id; })[0];
+      if(it) sxEdit(kind,it);
+    });
+  });
+}
+function sxEdit(kind,item){
+  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false};
+  var sh=openSheet(
+    '<div class="sh-h"><button class="tb" id="xBack">'+tr('Отмена')+'</button><div class="t">'+(isD?'D-day':tr('Особый день'))+'</div>'+
+    '<button class="tb r strong" id="xSave">'+tr('Готово')+'</button></div>'+
+    '<div class="sh-b"><div class="card">'+
+      '<div class="row"><span class="lbl">'+tr('Название')+'</span><input class="sx-in" id="xName" maxlength="40" autocomplete="off"></div>'+
+      '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span><input type="date" id="xDate"></div>'+
+      (isD?'':
+      '<div class="row"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
+      '<div class="row"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
+    '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
+  var nm=$('#xName',sh), dt=$('#xDate',sh);
+  nm.value=x.name; dt.value=x.date;
+  nm.placeholder=isD?tr('Например: экзамен'):tr('Например: день рождения');
+  if(isNew) setTimeout(function(){ nm.focus(); },60);
+  $('#xBack',sh).addEventListener('click',function(){ sxList(kind); });
+  $('#xSave',sh).addEventListener('click',function(){
+    var n=nm.value.trim(), d=dt.value;
+    if(!n){ toast(tr('Введите название')); nm.focus(); return; }
+    if(!ISO_RE.test(d)){ toast(tr('Укажите дату')); return; }
+    var o=isD?{name:n,date:d}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked};
+    if(isNew){ o.id=uid(); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
+    else Object.keys(o).forEach(function(k){ item[k]=o[k]; });
+    save(); render(); sxList(kind);
+  });
+  nm.addEventListener('keydown',function(e){ if(e.key==='Enter'&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); $('#xSave',sh).click(); } });
+  if(!isNew) $('#xDel',sh).addEventListener('click',function(){
+    var a=isD?S.ddays:S.special, i=a.indexOf(item);
+    if(i>=0) a.splice(i,1);
+    save(); render(); sxList(kind);
+  });
+}
+$('#mcSpec').addEventListener('click',function(){ sxList('s'); });
+$('#mcDday').addEventListener('click',function(){ sxList('d'); });
 function calGoMonth(n){
   var f=fromISO(MC.month); f.setMonth(f.getMonth()+n); MC.month=isoOf(f);
   var t0=todayISO(); MC.sel=(t0.slice(0,7)===MC.month.slice(0,7))?t0:MC.month;
@@ -3617,8 +3780,9 @@ function renderPlanner(){
   for(i=list.length;i<Math.max(PL_MIN_LINES,list.length+1);i++) rows+=plEmptyHTML(i===list.length);
   var was=plRendering; plRendering=true;
   var wd=fromISO(MC.sel).getDay();
-  host.innerHTML='<div class="pl-date'+(wd===0?' sun':(wd===6?' sat':''))+'" id="plDate">'+
-    esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+
+  var redDay=!!HOL[MC.sel]||specialsOn(MC.sel).some(function(x){ return x.red; });
+  host.innerHTML='<div class="pl-dh"><div class="pl-date'+((wd===0||redDay)?' sun':(wd===6?' sat':''))+'" id="plDate">'+
+    esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+ddChips(MC.sel)+'</div>'+
     '<div class="pl">'+
     '<div class="pl-col"><div class="pl-h">'+tr('ЗАДАЧИ')+'</div><div class="pl-body" id="plTasks">'+rows+'</div></div>'+
     '<div class="pl-col pl-tt"><div class="pl-h">'+tr('РАСПИСАНИЕ')+'</div><div class="pl-body" id="plTT">'+plTTHTML(list)+'</div></div></div>';
@@ -4312,7 +4476,7 @@ function openSettings(){
   });});
   $('#sUnload',sh).addEventListener('click',function(){ closeSheet(); openUnload(); });
   $('#sExp',sh).addEventListener('click',function(){
-    var txt=JSON.stringify({tasks:S.tasks,settings:S.settings});
+    var txt=JSON.stringify({tasks:S.tasks,special:S.special,ddays:S.ddays,settings:S.settings});
     if(navigator.clipboard&&navigator.clipboard.writeText)
       navigator.clipboard.writeText(txt).then(function(){toast(tr('Копия в буфере обмена'));},function(){toast(tr('Не удалось скопировать'));});
     else toast(tr('Не удалось скопировать'));
@@ -4324,6 +4488,8 @@ function openSettings(){
         var d=JSON.parse(txt);
         if(!d||!Array.isArray(d.tasks))throw 0;
         snapshot(); S.tasks=d.tasks.map(normalize);
+        if(Array.isArray(d.special)) S.special=d.special.map(normalizeSpecial);
+        if(Array.isArray(d.ddays)) S.ddays=d.ddays.map(normalizeDday);
         if(d.settings)S.settings=Object.assign({},DEF,d.settings);
         save();applyTheme();render();closeSheet();toast(tr('Данные восстановлены'),true);
       }catch(e){toast(tr('В буфере не копия Planly'));}
@@ -4361,7 +4527,7 @@ function genCode(){
 }
 function apiURL(){ return new URL('api/sync',location.href).toString(); }
 function localDoc(){
-  return {tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,del:S.del,settings:S.settings,settingsUpd:S.settingsUpd};
+  return {tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,special:S.special,ddays:S.ddays,del:S.del,settings:S.settings,settingsUpd:S.settingsUpd};
 }
 function mergeDel(a,b){
   var o={},k,edge=Date.now()-30*864e5;
@@ -4395,12 +4561,15 @@ function applyRemote(remote){
   S.notes=mergeArr(S.notes,(remote.notes||[]).map(normalizeNote),S.del);
   var beforeR=JSON.stringify(S.series);
   S.series=mergeArr(S.series,(remote.series||[]).map(normalizeSeries),S.del);
+  var beforeX=JSON.stringify([S.special,S.ddays]);
+  S.special=mergeArr(S.special,(remote.special||[]).map(normalizeSpecial),S.del);
+  S.ddays=mergeArr(S.ddays,(remote.ddays||[]).map(normalizeDday),S.del);
   if((remote.settingsUpd||0)>(S.settingsUpd||0)){
     S.settings=Object.assign({},DEF,remote.settings||{});
     S.settingsUpd=remote.settingsUpd; themed=true;
   }
   save(); buildShadow(); applyingRemote=false;
-  var changed=(JSON.stringify(S.tasks)!==beforeT)||(JSON.stringify(S.folders)!==beforeF)||(JSON.stringify(S.notes)!==beforeN)||(JSON.stringify(S.series)!==beforeR)||themed;
+  var changed=(JSON.stringify(S.tasks)!==beforeT)||(JSON.stringify(S.folders)!==beforeF)||(JSON.stringify(S.notes)!==beforeN)||(JSON.stringify(S.series)!==beforeR)||(JSON.stringify([S.special,S.ddays])!==beforeX)||themed;
   if(ensureOccurrences()) changed=true;
   if(changed){ if(themed) applyTheme(); render(); }
   return changed;
@@ -4419,6 +4588,8 @@ function docSig(d){
     folders:(d.folders||[]).slice().sort(byId),
     notes:(d.notes||[]).slice().sort(byId),
     series:(d.series||[]).slice().sort(byId),
+    special:(d.special||[]).slice().sort(byId),
+    ddays:(d.ddays||[]).slice().sort(byId),
     del:d.del||{}, settings:d.settings||{}, settingsUpd:d.settingsUpd||0
   });
 }
