@@ -94,6 +94,39 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .cd.has.sel .u{background:var(--accent)}
 .cd.out.has .u{background:var(--text-3)}
 
+/* ---- вкладка «Календарь»: месяц сверху, список выбранного дня снизу ---- */
+.mc-body{padding-top:2px}
+.mc-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;color:var(--text-3);text-align:center;padding:2px 0 5px}
+.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.mc-c{min-width:0;min-height:66px;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:3px;text-align:left;
+  background:var(--surface);border:1.5px solid transparent;border-radius:9px;overflow:hidden;cursor:pointer;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.mc-c .n{font-size:12px;font-weight:600;line-height:15px;padding-left:2px;font-variant-numeric:tabular-nums}
+.mc-c.out{opacity:.42}
+.mc-c.today{border-color:var(--accent)}
+.mc-c.today .n{color:var(--accent)}
+.mc-c.sel{background:var(--accent-soft)}
+.mc-c .ev{display:block;font-size:10px;line-height:13px;padding:0 3px;border-radius:3px;background:var(--chip);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mc-c .ev.x{text-decoration:line-through;color:var(--text-3)}
+.mc-c .mc-more{font-size:10px;line-height:13px;color:var(--text-2);padding-left:3px;white-space:nowrap}
+@media(min-width:600px){
+  .mc-c{min-height:92px;padding:5px;gap:2px}
+  .mc-c .n{font-size:13px}
+  .mc-c .ev,.mc-c .mc-more{font-size:11.5px;line-height:15px}
+}
+.mc-panel{margin-top:16px}
+.mc-ph{font-size:18px;font-weight:600;padding:0 4px;letter-spacing:-.2px}
+.mc-panel .sec{margin-top:12px}
+.mc-list{display:flex;flex-direction:column;gap:6px}
+.mc-list .item{cursor:pointer}
+.mc-list .item .im{font-variant-numeric:tabular-nums}
+.mc-add{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:12px;padding:6px 6px 6px 14px}
+.mc-add input{flex:1;min-width:0;border:0;background:transparent;outline:none;font-size:16px;padding:6px 0}
+.mc-add input::placeholder{color:var(--text-3)}
+.mc-add .ib{background:var(--accent-soft);color:var(--accent);flex:none}
+.mc-none{font-size:13px;color:var(--text-3);padding:2px 4px}
+
 /* ---- заметки ---- */
 .ncard{display:block;width:100%;text-align:left;background:var(--surface);border-radius:14px;padding:12px 14px;transition:transform .12s}
 .ncard:active{transform:scale(.988)}
@@ -427,6 +460,23 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
     <div class="scroll" id="daylist" hidden></div>
   </section>
 
+  <section class="view" id="v-cal">
+    <div class="hd">
+      <div>
+        <h1 id="mcTitle"></h1>
+      </div>
+      <div class="grow"></div>
+      <button class="ib" id="mcPrev" aria-label="Предыдущий месяц" data-i18n-aria="Предыдущий месяц"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button class="ib" id="mcNext" aria-label="Следующий месяц" data-i18n-aria="Следующий месяц"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <button class="today-pill" id="mcToday" data-i18n="Сегодня">Сегодня</button>
+    </div>
+    <div class="scroll mc-body" id="mcBody">
+      <div class="mc-wd" id="mcWd"></div>
+      <div class="mc-grid" id="mcGrid"></div>
+      <div class="mc-panel" id="mcPanel"></div>
+    </div>
+  </section>
+
   <section class="view" id="v-list">
     <div class="hd">
       <div>
@@ -492,6 +542,9 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
   <nav class="tabbar">
     <button class="tab on" data-view="day">
       <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M8 15h5"/></svg><span data-i18n="День">День</span>
+    </button>
+    <button class="tab" data-view="cal">
+      <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18M7.5 14h.01M12 14h.01M16.5 14h.01M7.5 17.5h.01M12 17.5h.01"/></svg><span data-i18n="Календарь">Календарь</span>
     </button>
     <button class="tab" data-view="list">
       <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg><span data-i18n="Задачи">Задачи</span>
@@ -634,7 +687,10 @@ function normalize(t){
     start:(typeof t.start==='number')?t.start:null,dur:t.dur||S.settings.dur||60,
     pri:Math.max(0,Math.min(URGENT,(typeof t.pri==='number')?t.pri:1)),done:!!t.done,
     doneAt:t.done?(t.doneAt||Date.now()):null,folder:t.folder||null,upd:t.upd||0,seriesId:t.seriesId||null,
-    ord:(typeof t.ord==='number')?t.ord:0};
+    ord:(typeof t.ord==='number')?t.ord:0,
+    /* day — дело без времени, привязанное к дате (вкладка «Календарь»);
+       chk — когда отмечено выполненным в календаре: в архив не уходит и не удаляется */
+    day:(typeof t.day==='string'&&t.day)?t.day:null,chk:t.chk||null};
 }
 
 /* ---------- utils ---------- */
@@ -678,7 +734,7 @@ function dayMax(){return S.settings.dayEnd*60;}
 /* ---------- selectors ---------- */
 function isSched(t){return !!t.date && typeof t.start==='number';}
 function onDay(d){return S.tasks.filter(function(t){return !t.done&&isSched(t)&&t.date===d;}).sort(function(a,b){return a.start-b.start||a.dur-b.dur;});}
-function backlogList(){return S.tasks.filter(function(t){return !t.done&&!isSched(t);}).sort(function(a,b){return b.pri-a.pri||a.ord-b.ord;});}
+function backlogList(){return S.tasks.filter(function(t){return !t.done&&!isSched(t)&&!t.day;}).sort(function(a,b){return b.pri-a.pri||a.ord-b.ord;});}
 /* у папок есть свой порядок; у старых записей его не было — проставляем по текущему виду */
 function normFolders(){
   S.folders.forEach(function(f,i){ if(typeof f.ord!=='number') f.ord=i; });
@@ -838,7 +894,7 @@ function toast(msg,withUndo){
 }
 
 /* ---------- render ---------- */
-function render(){renderHead();renderStrip();renderTimeline();renderDayList();renderBacklog();renderArchive();renderNotes();}
+function render(){renderHead();renderStrip();renderTimeline();renderDayList();renderBacklog();renderArchive();renderNotes();renderCal();}
 
 function renderHead(){
   var list=onDay(S.date), total=list.reduce(function(a,t){return a+t.dur;},0);
@@ -1722,6 +1778,109 @@ function openCalendar(){
 }
 $('#dTitle').addEventListener('click',openCalendar);
 
+/* ---------- вкладка «Календарь» ----------
+   Дело относится к дню: со временем — по date, без времени — по day.
+   Выполнено в календаре = chk (не done): в архив не попадает и не удаляется. */
+var MC={month:'',sel:''};
+var WDS=(function(){ // с воскресенья
+  var o=[]; for(var i=0;i<7;i++){ var w=new Date(2024,0,7+i).toLocaleDateString(LOCALE,{weekday:'short'}).replace(/\.$/,''); o.push(w.charAt(0).toUpperCase()+w.slice(1)); }
+  return o;
+})();
+function calDay(t){ return isSched(t)?t.date:t.day; }
+function calDone(t){ return !!(t.chk||t.done); }
+function calOrder(a,b){
+  var sa=isSched(a), sb=isSched(b);
+  if(sa!==sb) return sa?-1:1;
+  return sa?(a.start-b.start||a.dur-b.dur):((a.ord||0)-(b.ord||0));
+}
+function monthLabel(iso){
+  var l=fromISO(iso).toLocaleDateString(LOCALE,{month:'long',year:'numeric'}).replace(/\s*г\.$/,'');
+  return l.charAt(0).toUpperCase()+l.slice(1);
+}
+function renderCal(){
+  if(!MC.sel) MC.sel=todayISO();
+  if(!MC.month) MC.month=MC.sel.slice(0,8)+'01';
+  var first=fromISO(MC.month), y=first.getFullYear(), m=first.getMonth(), lead=first.getDay();
+  var rows=Math.ceil((lead+new Date(y,m+1,0).getDate())/7), t0=todayISO(), by={}, html='', i;
+  var from=isoOf(new Date(y,m,1-lead)), to=isoOf(new Date(y,m,rows*7-lead));
+  S.tasks.forEach(function(t){ var d=calDay(t); if(d&&d>=from&&d<=to) (by[d]=by[d]||[]).push(t); });
+  for(i=0;i<rows*7;i++){
+    var d=new Date(y,m,1-lead+i), iso=isoOf(d);
+    var list=(by[iso]||[]).sort(function(a,b){ return (calDone(a)-calDone(b))||calOrder(a,b); });
+    html+='<button class="mc-c'+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'">'+
+      '<span class="n">'+d.getDate()+'</span>'+
+      list.slice(0,3).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
+      (list.length>3?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-3}))+'</span>':'')+
+    '</button>';
+  }
+  $('#mcTitle').textContent=monthLabel(MC.month);
+  $('#mcWd').innerHTML=WDS.map(function(w){ return '<span>'+esc(w)+'</span>'; }).join('');
+  $('#mcGrid').innerHTML=html;
+  renderCalPanel();
+}
+function calItemHTML(t){
+  return '<div class="item'+(calDone(t)?' done':'')+'" data-id="'+t.id+'">'+
+    '<button class="chk" data-act="chk" aria-label="'+esc(tr('Выполнено'))+'"><svg viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg></button>'+
+    '<div class="ic"><div class="it">'+esc(t.title||tr('Без названия'))+'</div>'+
+    (isSched(t)?'<div class="im">'+hhmm(t.start)+' – '+hhmm(t.start+t.dur)+'</div>':'')+'</div></div>';
+}
+function renderCalPanel(){
+  var host=$('#mcPanel'), old=$('#mcAddIn'), keep=old?old.value:'', foc=!!old&&document.activeElement===old;
+  var d=MC.sel, timed=[], todo=[], done=[];
+  S.tasks.forEach(function(t){
+    if(calDay(t)!==d) return;
+    if(calDone(t)) done.push(t); else if(isSched(t)) timed.push(t); else todo.push(t);
+  });
+  timed.sort(calOrder); todo.sort(calOrder); done.sort(calOrder);
+  var head=fromISO(d).toLocaleDateString(LOCALE,{weekday:'short',month:'long',day:'numeric'});
+  var rel=fmtDay(d); if(rel===tr('Сегодня')||rel===tr('Завтра')||rel===tr('Вчера')) head+=' · '+rel;
+  var html='<div class="mc-ph">'+esc(head)+'</div>';
+  if(timed.length) html+='<div class="sec"><div class="sec-h">'+tr('Расписание')+'</div><div class="mc-list">'+timed.map(calItemHTML).join('')+'</div></div>';
+  html+='<div class="sec"><div class="sec-h">'+tr('Дела на день')+'</div><div class="mc-list">'+todo.map(calItemHTML).join('')+
+    '<form class="mc-add" id="mcAdd"><input id="mcAddIn" enterkeyhint="done" autocomplete="off" maxlength="300" placeholder="'+esc(tr('Добавить дело на этот день'))+'">'+
+    '<button class="ib" type="submit" aria-label="'+esc(tr('Добавить'))+'"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></form></div></div>';
+  if(done.length) html+='<div class="sec"><div class="sec-h">'+tr('Выполнено')+'</div><div class="mc-list">'+done.map(calItemHTML).join('')+'</div></div>';
+  host.innerHTML=html;
+  var inp=$('#mcAddIn'); inp.value=keep; if(foc) inp.focus();
+}
+/* отметка в календаре: выполненное (chk или из архива) возвращается на своё место */
+function calToggle(t){
+  if(calDone(t)){ t.chk=null; if(t.done) setDone(t,false); }
+  else t.chk=Date.now();
+  save(); render();
+}
+function calGoMonth(n){
+  var f=fromISO(MC.month); f.setMonth(f.getMonth()+n); MC.month=isoOf(f);
+  var t0=todayISO(); MC.sel=(t0.slice(0,7)===MC.month.slice(0,7))?t0:MC.month;
+  ensureOccurrences(isoOf(new Date(f.getFullYear(),f.getMonth()+1,6)));
+  renderCal();
+}
+$('#mcPrev').addEventListener('click',function(){ calGoMonth(-1); });
+$('#mcNext').addEventListener('click',function(){ calGoMonth(1); });
+$('#mcToday').addEventListener('click',function(){ MC.sel=todayISO(); MC.month=MC.sel.slice(0,8)+'01'; renderCal(); });
+$('#mcGrid').addEventListener('click',function(e){
+  var c=e.target.closest('.mc-c'); if(!c) return;
+  MC.sel=c.dataset.d;
+  if(MC.sel.slice(0,7)!==MC.month.slice(0,7)) MC.month=MC.sel.slice(0,8)+'01';
+  renderCal();
+  // на узком экране список дня ниже сетки — показываем его начало
+  var body=$('#mcBody'), pr=$('#mcPanel').getBoundingClientRect(), br=body.getBoundingClientRect();
+  if(pr.top>br.bottom-140) body.scrollBy({top:pr.top-(br.bottom-220),behavior:'smooth'});
+});
+$('#mcPanel').addEventListener('click',function(e){
+  var el=e.target.closest('.item'); if(!el) return;
+  var t=byId(el.dataset.id); if(!t) return;
+  if(e.target.closest('[data-act="chk"]')) calToggle(t); else openEditor(t);
+});
+$('#mcPanel').addEventListener('submit',function(e){
+  e.preventDefault();
+  var inp=$('#mcAddIn'), v=inp.value.trim(); if(!v) return;
+  var ord=0; S.tasks.forEach(function(t){ if(!isSched(t)&&t.day===MC.sel&&(t.ord||0)>=ord) ord=(t.ord||0)+1; });
+  S.tasks.push(normalize({title:v,day:MC.sel,dur:S.settings.dur,pri:1,ord:ord}));
+  inp.value=''; save(); render();
+  $('#mcAddIn').focus();
+});
+
 /* стрелку показываем только там, где текст обрезан или есть заметка */
 var clipRaf=0;
 function markClipped(){
@@ -2568,8 +2727,8 @@ function applyTheme(){
 function setView(v){
   if(S.view==='note'&&v!=='note'&&noteId){ flushNote(); }
   S.view=v;
-  ['day','list','notes','note','arch'].forEach(function(k){ $('#v-'+k).classList.toggle('on',v===k); });
-  $('#fab').hidden=(v==='arch'||v==='note');
+  ['day','cal','list','notes','note','arch'].forEach(function(k){ $('#v-'+k).classList.toggle('on',v===k); });
+  $('#fab').hidden=(v==='arch'||v==='note'||v==='cal');
   $('#nToolbar').hidden=(v!=='note');
   document.body.classList.toggle('note-open', v==='note');
   if(v!=='note'){ closeFmt(); }
@@ -2656,6 +2815,7 @@ document.addEventListener('keydown',function(e){
   else if(e.key==='2'){setView('list');}
   else if(e.key==='3'){setView('notes');}
   else if(e.key==='4'){setView('arch');}
+  else if(e.key==='5'){setView('cal');}
 });
 
 /* ---------- clock ---------- */
@@ -2719,7 +2879,7 @@ applyTheme();
 (function(){
   var q=new URLSearchParams(location.search), v=q.get('view'), d=q.get('date');
   if(d&&/^\d{4}-\d{2}-\d{2}$/.test(d)) S.date=d;
-  setView(({day:1,list:1,notes:1,arch:1})[v]?v:'day');
+  setView(({day:1,cal:1,list:1,notes:1,arch:1})[v]?v:'day');
 })();
 render();
 setMode(S.settings.mode);
