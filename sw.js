@@ -7,7 +7,7 @@ const ASSETS = [
 
 const OFFLINE_PAGE = `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Planly</title><style>
+<title>to do planner</title><style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--text:#0b0b0c;--text2:#6c6c70;--accent:#17a05e;--chip:rgba(120,120,128,.12)}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--text:#fff;--text2:#98989f;--accent:#30d97f;--chip:rgba(120,120,128,.22)}}
 body{margin:0;min-height:100dvh;display:grid;place-items:center;background:var(--bg);color:var(--text);
@@ -22,12 +22,12 @@ button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:1
 <button id="b" onclick="location.reload()"></button>
 <p style="margin-top:20px"><code id="u"></code></p></div>
 <script>
-var M={ru:['Нет связи с сервером','Planly не смог загрузиться. Проверьте интернет и попробуйте снова.','Повторить'],
- en:['No connection','Planly could not load. Check your internet and try again.','Retry'],
- es:['Sin conexión','Planly no pudo cargarse. Comprueba tu conexión e inténtalo de nuevo.','Reintentar'],
- de:['Keine Verbindung','Planly konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.','Erneut versuchen'],
- zh:['无法连接服务器','Planly 无法加载。请检查网络后重试。','重试'],
- hi:['सर्वर से कनेक्शन नहीं','Planly लोड नहीं हो सका। इंटरनेट जाँचें और फिर कोशिश करें।','फिर कोशिश करें']};
+var M={ru:['Нет связи с сервером','to do planner не смог загрузиться. Проверьте интернет и попробуйте снова.','Повторить'],
+ en:['No connection','to do planner could not load. Check your internet and try again.','Retry'],
+ es:['Sin conexión','to do planner no pudo cargarse. Comprueba tu conexión e inténtalo de nuevo.','Reintentar'],
+ de:['Keine Verbindung','to do planner konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.','Erneut versuchen'],
+ zh:['无法连接服务器','to do planner 无法加载。请检查网络后重试。','重试'],
+ hi:['सर्वर से कनेक्शन नहीं','to do planner लोड नहीं हो सका। इंटरनेट जाँचें और फिर कोशिश करें।','फिर कोशिश करें']};
 var l=((navigator.languages&&navigator.languages[0])||navigator.language||'en').slice(0,2), m=M[l]||M.en;
 document.documentElement.lang=l; document.getElementById('h').textContent=m[0];
 document.getElementById('p').textContent=m[1]; document.getElementById('b').textContent=m[2];

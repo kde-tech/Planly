@@ -1,4 +1,4 @@
-<title>Planly</title>
+<title>to do planner</title>
 <style>
 :root{
   color-scheme: light dark;
@@ -3133,7 +3133,7 @@ function openEditor(task,pre){
 function openSettings(){
   var st=S.settings;
   var sh=openSheet(
-    '<div class="sh-h"><button class="tb" id="sClose">'+tr('Закрыть')+'</button><div class="t">Planly</div><span class="tb r"></span></div>'+
+    '<div class="sh-h"><button class="tb" id="sClose">'+tr('Закрыть')+'</button><div class="t">to do planner</div><span class="tb r"></span></div>'+
     '<div class="sh-b">'+
       '<div class="hint">'+tr('Тема')+'</div>'+
       '<div class="seg" id="sTheme">'+
@@ -3168,7 +3168,7 @@ function openSettings(){
         '<div class="row"><span class="lbl">'+tr('Вставить из буфера')+'</span><button class="tb r" id="sImp">'+tr('Вставить')+'</button></div>'+
       '</div>'+
       '<button class="danger" id="sWipe">'+tr('Удалить все данные')+'</button>'+
-      '<div class="hint" style="text-align:center;padding-top:6px">Planly · '+tr('сборка')+' '+esc(BUILD)+'<br>'+
+      '<div class="hint" style="text-align:center;padding-top:6px">to do planner · '+tr('сборка')+' '+esc(BUILD)+'<br>'+
         (isApp()?tr('Запущено как приложение'):tr('Запущено как вкладка браузера'))+'</div>'+
     '</div>');
   function syncVals(){
@@ -3221,7 +3221,7 @@ function openSettings(){
         if(Array.isArray(d.ddays)) S.ddays=d.ddays.map(normalizeDday);
         if(d.settings)S.settings=Object.assign({},DEF,d.settings);
         save();applyTheme();render();closeSheet();toast(tr('Данные восстановлены'),true);
-      }catch(e){toast(tr('В буфере не копия Planly'));}
+      }catch(e){toast(tr('В буфере не копия to do planner'));}
     },function(){toast(tr('Нет доступа к буферу'));});
   });
   $('#sWipe',sh).addEventListener('click',function(){
@@ -3704,7 +3704,7 @@ window.addEventListener('focus',function(){
 function seed(){
   var d=todayISO();
   S.folders=[{id:'f-work',name:tr('Работа')},{id:'f-home',name:tr('Дом')}];
-  S.notes=[normalizeNote({title:tr('Заметки в Planly'),upd:Date.now(),
+  S.notes=[normalizeNote({title:tr('Заметки в to do planner'),upd:Date.now(),
     body:'<p>'+tr('Здесь удобно держать наброски и заготовки по темам.')+'</p><h2>'+tr('Что умеет')+'</h2>'+
          '<ul><li>'+tr('заголовки и подзаголовки')+'</li><li>'+tr('списки с точками и нумерацией')+'</li><li><b>'+tr('жирный')+'</b> '+tr('и')+' '+'<i>'+tr('курсив')+'</i></li></ul>'+
          '<p>'+tr('Всё сохраняется само и синхронизируется вместе с делами.')+'</p>'})];

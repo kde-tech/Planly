@@ -1,6 +1,6 @@
 {
-  "name": "Planly",
-  "short_name": "Planly",
+  "name": "to do planner",
+  "short_name": "to do planner",
   "description": "Минималистичный планировщик дня с временной шкалой",
   "start_url": ".",
   "scope": ".",
