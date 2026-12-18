@@ -309,6 +309,21 @@ var PLANLY_I18N = {
   "Каждый год": "Repeat every year",
   "Красный день": "Mark as red day",
   "Показывать на странице дня": "Show on day page",
+  "Вход по коду": "Enter your code",
+  "Введите свой секретный код — откроется ваш планер.": "Enter your secret code to open your planner.",
+  "Показать код": "Show",
+  "Скрыть код": "Hide",
+  "Войти": "Continue",
+  "Проверяем…": "Checking…",
+  "Код неверный": "That code isn't valid",
+  "Нет связи с сервером. Проверьте интернет.": "Can't reach the server. Check your internet connection.",
+  "Выйти": "Log out",
+  "Выйти с этого устройства": "Log out on this device",
+  "На этом устройстве удалятся код и данные планера. На сервере всё останется — войдите тем же кодом, и планер вернётся.": "Your code and planner data will be removed from this device. Everything stays on the server — enter the same code to get it back.",
+  "Сохраняем изменения…": "Saving changes…",
+  "Всё равно выйти": "Log out anyway",
+  "Не удалось отправить последние изменения. Если выйти сейчас, они пропадут.": "Couldn't upload your latest changes. If you log out now, they'll be lost.",
+  "Данные этого устройства перенесены в ваш планер": "This device's data was moved into your planner",
   "Показать прошедшие": "Show past days",
   "Скрыть прошедшие": "Hide past days",
   "Предстоящих дней нет": "No upcoming days",
@@ -1681,6 +1696,21 @@ var PLANLY_I18N = {
   "Каждый год": "매년 반복",
   "Красный день": "빨간 날로 표시",
   "Показывать на странице дня": "하루 페이지에 표시",
+  "Вход по коду": "코드 입력",
+  "Введите свой секретный код — откроется ваш планер.": "내 비밀 코드를 넣으면 내 플래너가 열려요.",
+  "Показать код": "보기",
+  "Скрыть код": "숨기기",
+  "Войти": "확인",
+  "Проверяем…": "확인 중…",
+  "Код неверный": "코드가 올바르지 않아요",
+  "Нет связи с сервером. Проверьте интернет.": "서버에 연결할 수 없어요. 인터넷 연결을 확인해 주세요.",
+  "Выйти": "로그아웃",
+  "Выйти с этого устройства": "이 기기에서 로그아웃",
+  "На этом устройстве удалятся код и данные планера. На сервере всё останется — войдите тем же кодом, и планер вернётся.": "이 기기에 저장된 코드와 플래너 데이터를 지워요. 서버에는 그대로 남아 있어서, 같은 코드로 다시 들어오면 플래너가 돌아와요.",
+  "Сохраняем изменения…": "변경 내용 저장 중…",
+  "Всё равно выйти": "그래도 로그아웃",
+  "Не удалось отправить последние изменения. Если выйти сейчас, они пропадут.": "최근 변경 내용을 서버에 올리지 못했어요. 지금 로그아웃하면 이 변경은 사라져요.",
+  "Данные этого устройства перенесены в ваш планер": "이 기기에 있던 데이터를 내 플래너로 옮겼어요",
   "Показать прошедшие": "지난 날 보기",
   "Скрыть прошедшие": "지난 날 숨기기",
   "Предстоящих дней нет": "다가오는 날이 없어요",
@@ -2208,6 +2238,27 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
 .who{font-size:13px;color:var(--text-2);padding:0 4px 2px}
 .arch-note{font-size:12px;color:var(--text-3);text-align:center;padding:14px 20px 4px;line-height:1.45}
 .item .when{font-variant-numeric:tabular-nums}
+/* ---- экран входа по коду ---- */
+.gate{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;align-items:center;justify-content:center;
+  padding:calc(24px + var(--st)) 20px calc(24px + var(--sb));overflow-y:auto;-webkit-overflow-scrolling:touch}
+.gate-box{width:100%;max-width:380px;display:flex;flex-direction:column;gap:14px}
+.gate-logo{width:64px;height:64px;border-radius:18px;margin:0 auto 4px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.gate-logo svg{width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.gate h1{margin:0;text-align:center;font-size:24px;font-weight:700;letter-spacing:-.4px;color:var(--text)}
+.gate p{margin:0;text-align:center;font-size:15px;line-height:1.45;color:var(--text-2)}
+.gate-f{display:flex;align-items:center;gap:6px;min-height:52px;padding:0 6px 0 16px;border-radius:14px;background:var(--surface);
+  border:1px solid var(--sep);margin-top:6px}
+.gate-f:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.gate-f input{flex:1;min-width:0;height:48px;border:0;outline:none;background:transparent;color:var(--text);
+  font-size:17px;letter-spacing:.6px;font-variant-numeric:tabular-nums}
+.gate-f input::placeholder{letter-spacing:0;color:var(--text-3)}
+.gate-eye{flex:none;min-width:44px;height:40px;padding:0 10px;border-radius:10px;color:var(--accent);font-size:14px;font-weight:600}
+.gate-eye:active{background:var(--accent-soft)}
+.gate-err{min-height:20px;text-align:center;font-size:14px;color:var(--red)}
+.gate-go{min-height:52px;border-radius:14px;background:var(--accent);color:#fff;font-size:17px;font-weight:600}
+.gate-go:disabled{opacity:.6}
+.lo-txt{padding:4px 6px 14px;font-size:15px;line-height:1.5;color:var(--text-2)}
+.lo-warn{padding:0 6px 14px;font-size:14px;line-height:1.5;color:var(--red)}
 .danger{width:100%;padding:13px;border-radius:12px;background:var(--field);color:var(--red);font-size:15px;font-weight:500;text-align:center}
 .sw{position:relative;width:50px;height:30px;flex:none}
 .sw input{position:absolute;opacity:0;width:100%;height:100%;margin:0;z-index:2}
@@ -2393,7 +2444,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 12:01'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 12:10'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -2424,6 +2475,7 @@ function load(){
   }catch(e){}
 }
 function save(){
+  if(gated) return;   // пока не введён код, на устройство ничего не пишем
   if(!applyingRemote) stampChanges();
   try{ localStorage.setItem(KEY,JSON.stringify(
     {tasks:S.tasks,folders:S.folders,notes:S.notes,series:S.series,special:S.special,ddays:S.ddays,settings:S.settings,del:S.del,settingsUpd:S.settingsUpd})); }catch(e){}
@@ -4518,6 +4570,8 @@ function openSettings(){
       '<div class="hint">'+tr('Синхронизация между устройствами')+'</div>'+
       '<div class="card" id="syncBox"></div>'+
       '<div class="hint">'+tr('Один код — один общий список. Введите его на втором устройстве, и дела будут догонять друг друга.')+'</div>'+
+      (sync.code?'<div class="card"><div class="row"><span class="lbl">'+tr('Выйти с этого устройства')+'</span>'+
+        '<button class="tb r" id="sLogout" style="color:var(--red)">'+tr('Выйти')+'</button></div></div>':'')+
       '<div class="hint">'+tr('Инструменты')+'</div>'+
       '<div class="card"><div class="row"><span class="lbl">'+tr('Разгрузить дела за период')+'</span>'+
         '<button class="tb r" id="sUnload">'+tr('Открыть')+'</button></div></div>'+
@@ -4589,6 +4643,7 @@ function openSettings(){
     save();applyTheme();render();closeSheet();toast(tr('Всё очищено'),true);
   });
   $('#sClose',sh).addEventListener('click',closeSheet);
+  if($('#sLogout',sh)) $('#sLogout',sh).addEventListener('click',openLogout);
   renderSyncBox($('#syncBox',sh));
   syncVals();
 }
@@ -4701,9 +4756,9 @@ function pushDoc(base,isRetry){
   });
 }
 function syncNow(manual){
-  if(!sync.code||sync.busy) return;
+  if(!sync.code||sync.busy) return null;
   sync.busy=true; sync.state='sync'; sync.err=''; refreshSyncUI();
-  fetch(apiURL()+'?code='+encodeURIComponent(sync.code),{cache:'no-store'})
+  return fetch(apiURL()+'?code='+encodeURIComponent(sync.code),{cache:'no-store'})
     .then(function(r){
       if(r.status===403) throw new Error(tr('код не разрешён на сервере'));
       if(!r.ok) throw new Error('HTTP '+r.status);
@@ -4790,18 +4845,123 @@ function renderSyncBox(box){
   }else{
     box.innerHTML=
       '<div class="row"><span class="lbl">'+tr('Состояние')+'</span><span style="color:var(--text-2)">'+esc(syncStateText())+'</span></div>'+
-      '<div class="row"><span class="lbl">'+tr('Код')+'</span><span style="font-variant-numeric:tabular-nums;letter-spacing:.5px">'+esc(sync.code)+'</span></div>'+
+      '<div class="row"><span class="lbl">'+tr('Код')+'</span><span style="font-variant-numeric:tabular-nums;letter-spacing:.5px">'+esc(maskCode(sync.code))+'</span></div>'+
       '<div class="row"><span class="lbl">'+tr('Скопировать код')+'</span><button class="tb r" id="syCopy">'+tr('Копировать')+'</button></div>'+
-      '<div class="row"><span class="lbl">'+tr('Обновить сейчас')+'</span><button class="tb r" id="syNow">'+tr('Обновить')+'</button></div>'+
-      '<div class="row"><span class="lbl">'+tr('Отключить здесь')+'</span><button class="tb r" id="syOff" style="color:var(--red)">'+tr('Отключить')+'</button></div>';
+      '<div class="row"><span class="lbl">'+tr('Обновить сейчас')+'</span><button class="tb r" id="syNow">'+tr('Обновить')+'</button></div>';
     $('#syCopy',box).addEventListener('click',function(){
       if(navigator.clipboard&&navigator.clipboard.writeText)
         navigator.clipboard.writeText(sync.code).then(function(){toast(tr('Код скопирован'));},function(){toast(tr('Не удалось скопировать'));});
       else toast(tr('Не удалось скопировать'));
     });
     $('#syNow',box).addEventListener('click',function(){ syncNow(true); });
-    $('#syOff',box).addEventListener('click',function(){ syncOff(); toast(tr('Синхронизация выключена')); });
   }
+}
+
+/* ---------- вход по коду: код = планер одного человека ---------- */
+var CODE_OK=/^[A-Z0-9-]{8,64}$/, gateEl=null, gateLegacy=false;
+function normCode(c){ return String(c||'').trim().toUpperCase().replace(/_/g,'-'); }
+function maskCode(c){ c=String(c||''); return c.replace(/[A-Z0-9]/g,'•').slice(0,Math.max(0,c.length-4))+c.slice(-4); }
+/* без сервера (файл, встраивание) входить некуда — тогда приложение работает как раньше, только на устройстве */
+function canGate(){ return /^https?:$/.test(location.protocol); }
+function showGate(){
+  gateEl=document.createElement('div');
+  gateEl.className='gate'; gateEl.setAttribute('role','dialog'); gateEl.setAttribute('aria-modal','true');
+  gateEl.innerHTML='<form class="gate-box" id="gForm" novalidate>'+
+    '<div class="gate-logo"><svg viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 018 0v3"/></svg></div>'+
+    '<h1>'+esc(tr('Вход по коду'))+'</h1>'+
+    '<p>'+esc(tr('Введите свой секретный код — откроется ваш планер.'))+'</p>'+
+    '<label class="gate-f"><input type="password" id="gCode" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" '+
+      'enterkeyhint="go" aria-label="'+esc(tr('Код'))+'" placeholder="'+esc(tr('Код'))+'">'+
+      '<button type="button" class="gate-eye" id="gEye" aria-pressed="false">'+esc(tr('Показать код'))+'</button></label>'+
+    '<div class="gate-err" id="gErr" role="alert"></div>'+
+    '<button type="submit" class="gate-go" id="gGo">'+esc(tr('Войти'))+'</button>'+
+  '</form>';
+  document.body.appendChild(gateEl);
+  var inp=$('#gCode',gateEl), eye=$('#gEye',gateEl), err=$('#gErr',gateEl), go=$('#gGo',gateEl), eyeT=0;
+  function setShown(on){
+    inp.type=on?'text':'password'; eye.textContent=tr(on?'Скрыть код':'Показать код'); eye.setAttribute('aria-pressed',on?'true':'false');
+    clearTimeout(eyeT); if(on) eyeT=setTimeout(function(){ setShown(false); },5000);   // показываем ненадолго
+  }
+  eye.addEventListener('click',function(){ setShown(inp.type==='password'); inp.focus(); });
+  inp.addEventListener('input',function(){ err.textContent=''; });
+  $('#gForm',gateEl).addEventListener('submit',function(e){
+    e.preventDefault();
+    var code=normCode(inp.value);
+    if(!CODE_OK.test(code)){ err.textContent=tr('Код неверный'); inp.focus(); return; }
+    go.disabled=true; go.textContent=tr('Проверяем…'); err.textContent='';
+    fetch(apiURL()+'?code='+encodeURIComponent(code),{cache:'no-store'})
+      .then(function(r){
+        if(r.status===403||r.status===400) return 'bad';
+        if(!r.ok) throw new Error('HTTP '+r.status);
+        return r.json();
+      })
+      .then(function(res){
+        if(res==='bad'){ err.textContent=tr('Код неверный'); inp.select(); return; }
+        enterPlanner(code,res||{});
+      })
+      .catch(function(){ err.textContent=tr('Нет связи с сервером. Проверьте интернет.'); })
+      .then(function(){ if(gateEl){ go.disabled=false; go.textContent=tr('Войти'); } });
+  });
+  setTimeout(function(){ inp.focus(); },80);
+}
+/* код подтверждён: планер этого устройства целиком заменяется планером кода, затем чистый перезапуск */
+function enterPlanner(code,res){
+  try{
+    var keep=gateLegacy&&!res.doc;   // данные, набранные до появления входа, переезжают в пустой планер
+    if(!keep) localStorage.setItem(KEY,JSON.stringify(res.doc||{settings:Object.assign({},DEF),settingsUpd:0}));
+    localStorage.setItem(SKEY,JSON.stringify({code:code,version:res.doc?(res.version||0):0,last:0}));
+    if(keep) sessionStorage.setItem('planly.msg','moved');
+  }catch(e){}
+  location.reload();
+}
+function wipeDevice(){
+  gated=true; clearTimeout(syncTimer); sync.code=null;   // до перезапуска больше ничего не сохраняем и не отправляем
+  try{
+    Object.keys(localStorage).forEach(function(k){ if(k.indexOf('planly.')===0) localStorage.removeItem(k); });
+    Object.keys(sessionStorage).forEach(function(k){ if(k.indexOf('planly.')===0) sessionStorage.removeItem(k); });
+  }catch(e){}
+  // старые версии service worker кэшировали ответы /api/sync — в них планер и код; убираем
+  if(!window.caches) return Promise.resolve();
+  return caches.keys().then(function(ks){
+    return Promise.all(ks.map(function(k){
+      return caches.open(k).then(function(c){
+        return c.keys().then(function(rs){
+          return Promise.all(rs.filter(function(r){ return r.url.indexOf('/api/sync')>=0; }).map(function(r){ return c.delete(r); }));
+        });
+      });
+    }));
+  }).catch(function(){});
+}
+function logoutNow(){ wipeDevice().then(function(){ location.reload(); }); }
+/* перед выходом стараемся отправить последние правки */
+function syncFlush(){
+  return new Promise(function(done){
+    (function go(){
+      if(sync.busy){ setTimeout(go,200); return; }
+      clearTimeout(syncTimer);
+      var p=syncNow(false);
+      if(!p){ done(false); return; }
+      p.then(function(){ done(sync.state==='ok'); });
+    })();
+  });
+}
+function openLogout(){
+  var sh=openSheet(
+    '<div class="sh-h"><button class="tb" id="loNo">'+tr('Отмена')+'</button><div class="t">'+tr('Выйти')+'</div><div class="tb r"></div></div>'+
+    '<div class="sh-b"><div class="lo-txt">'+esc(tr('На этом устройстве удалятся код и данные планера. На сервере всё останется — войдите тем же кодом, и планер вернётся.'))+'</div>'+
+    '<div class="lo-warn" id="loWarn" hidden></div>'+
+    '<button class="danger" id="loYes">'+tr('Выйти')+'</button></div>');
+  var yes=$('#loYes',sh), warn=$('#loWarn',sh), forced=false;
+  $('#loNo',sh).addEventListener('click',closeSheet);
+  yes.addEventListener('click',function(){
+    if(forced||!sync.code){ logoutNow(); return; }
+    yes.disabled=true; yes.textContent=tr('Сохраняем изменения…');
+    syncFlush().then(function(ok){
+      if(ok){ logoutNow(); return; }
+      forced=true; yes.disabled=false; yes.textContent=tr('Всё равно выйти');
+      warn.textContent=tr('Не удалось отправить последние изменения. Если выйти сейчас, они пропадут.'); warn.hidden=false;
+    });
+  });
 }
 
 /* ---------- проверка обновлений ---------- */
@@ -4918,6 +5078,7 @@ function typingInto(n){
   return t==='input'||t==='textarea'||t==='select'||n.isContentEditable===true;
 }
 document.addEventListener('keydown',function(e){
+  if(gateEl) return;
   if(e.key==='Escape'){closeSheet();return;}
   /* тело заметки — contenteditable, поэтому одной проверки tagName мало */
   if(typingInto(e.target)||typingInto(document.activeElement)||sheetEl)return;
@@ -4989,7 +5150,9 @@ if(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: s
   document.documentElement.classList.add('standalone');
 
 /* ---------- init ---------- */
-if(!localStorage.getItem(KEY)) seed();
+var gated=canGate()&&!(function(){ try{ var r=JSON.parse(localStorage.getItem(SKEY)||'null'); return r&&r.code; }catch(e){ return false; } })();
+if(gated) gateLegacy=!!localStorage.getItem(KEY);
+else if(!localStorage.getItem(KEY)) seed();
 translateStatic();
 load();
 buildShadow();
@@ -5005,7 +5168,11 @@ applyTheme();
 })();
 render();
 setMode(S.settings.mode);
-if(sync.code) syncNow(false);
+if(gated) showGate();
+else{
+  if(sync.code) syncNow(false);
+  try{ if(sessionStorage.getItem('planly.msg')==='moved'){ sessionStorage.removeItem('planly.msg'); setTimeout(function(){ toast(tr('Данные этого устройства перенесены в ваш планер')); },400); } }catch(e){}
+}
 setInterval(function(){ if(sync.code&&!document.hidden) syncNow(false); },120000);
 document.addEventListener('visibilitychange',function(){
   if(document.hidden) return;

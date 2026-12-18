@@ -48,6 +48,8 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  // синхронизация — только по сети: в кэше не должно оставаться чужих планеров и кодов
+  if (new URL(e.request.url).pathname.endsWith('/api/sync')) return;
   e.respondWith(
     fetch(e.request)
       .then(res => {
