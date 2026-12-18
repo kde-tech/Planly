@@ -309,6 +309,9 @@ var PLANLY_I18N = {
   "Каждый год": "Repeat every year",
   "Красный день": "Mark as red day",
   "Показывать на странице дня": "Show on day page",
+  "Показать прошедшие": "Show past days",
+  "Скрыть прошедшие": "Hide past days",
+  "Предстоящих дней нет": "No upcoming days",
   "Добавить": "Add",
   "Пока пусто": "Nothing here yet",
   "Введите название": "Enter a name",
@@ -1678,6 +1681,9 @@ var PLANLY_I18N = {
   "Каждый год": "매년 반복",
   "Красный день": "빨간 날로 표시",
   "Показывать на странице дня": "하루 페이지에 표시",
+  "Показать прошедшие": "지난 날 보기",
+  "Скрыть прошедшие": "지난 날 숨기기",
+  "Предстоящих дней нет": "다가오는 날이 없어요",
   "Добавить": "추가",
   "Пока пусто": "아직 없어요",
   "Введите название": "이름을 입력하세요",
@@ -1852,6 +1858,10 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .sx-list .row{cursor:pointer}
 .sx-list .row .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx-meta{font-size:13px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sx-past{display:block;margin:12px auto 0;padding:6px 12px;border-radius:14px;background:var(--chip);color:var(--text-2);font-size:13px;font-weight:500}
+.sx-past .c{color:var(--text-3);font-variant-numeric:tabular-nums}
+.sx-old{margin-top:10px}
+.sx-old .row .lbl{opacity:.6}
 .sx-empty{padding:18px 4px;text-align:center;color:var(--text-3);font-size:14px}
 .sx-in{flex:2;min-width:0;background:transparent;border:0;outline:none;font-size:15px;color:var(--text);text-align:right}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,41%,320px);column-gap:8px;align-items:stretch}
@@ -2371,7 +2381,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 11:54'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 11:58'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -3651,22 +3661,46 @@ function sxDate(iso,yearly){
   var o=yearly?{month:'short',day:'numeric'}:{year:'numeric',month:'short',day:'numeric'};
   return fromISO(iso).toLocaleDateString(LOCALE,o);
 }
+/* ближайшая дата особого дня, начиная с from: для «каждый год» — следующее повторение (29.02 — в високосный год) */
+function spNext(x,from){
+  if(!x.yearly||x.date>=from) return x.date;
+  var md=x.date.slice(5), y=+from.slice(0,4), k, c;
+  for(k=0;k<9;k++){ c=(y+k)+'-'+md; if(isoOf(fromISO(c))===c&&c>=from) return c; }
+  return x.date;
+}
+var SX_PAST=false;   // в списке особых дней раскрыты прошедшие
 /* список особых дней ('s') или D-day ('d') */
 function sxList(kind){
-  var isD=kind==='d', arr=isD?S.ddays:S.special;
+  var isD=kind==='d', arr=isD?S.ddays:S.special, t0=todayISO(), past=[];
   var items=arr.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
+  if(!isD){
+    // прошедшие (не ежегодные, дата раньше сегодня) прячем под кнопку; ежегодные — по ближайшему повторению
+    past=items.filter(function(x){ return !x.yearly&&x.date<t0; }).reverse();
+    items=items.filter(function(x){ return x.yearly||x.date>=t0; })
+      .map(function(x){ return {x:x,n:spNext(x,t0)}; })
+      .sort(function(a,b){ return a.n<b.n?-1:(a.n>b.n?1:0); }).map(function(o){ return o.x; });
+  }
+  function rowHTML(x){
+    var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(x.yearly?sxDate(spNext(x,t0))+' · '+tr('Каждый год'):sxDate(x.date));
+    return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(isD?'':' style="color:var('+(x.red?'--sun':'--spc')+')"')+'>'+esc(x.name)+'</span>'+
+      '<span class="sx-meta">'+esc(meta)+'</span>'+
+      (isD?'<label class="sw sx-show" title="'+esc(tr('Показывать на странице дня'))+'"><input type="checkbox" aria-label="'+esc(tr('Показывать на странице дня'))+'"'+(x.show!==false?' checked':'')+'><i></i></label>':'')+
+      '</div>';
+  }
+  var body=items.length?'<div class="card sx-list">'+items.map(rowHTML).join('')+'</div>':
+    '<div class="sx-empty">'+tr(past.length?'Предстоящих дней нет':'Пока пусто')+'</div>';
+  if(past.length){
+    body+='<button class="sx-past" id="xPast" aria-expanded="'+SX_PAST+'">'+
+      esc(tr(SX_PAST?'Скрыть прошедшие':'Показать прошедшие'))+' <span class="c">'+past.length+'</span></button>'+
+      (SX_PAST?'<div class="card sx-list sx-old">'+past.map(rowHTML).join('')+'</div>':'');
+  }
   var sh=openSheet(
     '<div class="sh-h"><button class="tb" id="xClose">'+tr('Закрыть')+'</button><div class="t">'+(isD?'D-day':tr('Особые дни'))+'</div>'+
     '<button class="tb r strong" id="xAdd">'+tr('Добавить')+'</button></div>'+
-    '<div class="sh-b">'+(items.length?'<div class="card sx-list">'+items.map(function(x){
-      var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,todayISO()):sxDate(x.date,x.yearly)+(x.yearly?' · '+tr('Каждый год'):'');
-      return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(isD?'':' style="color:var('+(x.red?'--sun':'--spc')+')"')+'>'+esc(x.name)+'</span>'+
-        '<span class="sx-meta">'+esc(meta)+'</span>'+
-        (isD?'<label class="sw sx-show" title="'+esc(tr('Показывать на странице дня'))+'"><input type="checkbox" aria-label="'+esc(tr('Показывать на странице дня'))+'"'+(x.show!==false?' checked':'')+'><i></i></label>':'')+
-        '</div>';
-    }).join('')+'</div>':'<div class="sx-empty">'+tr('Пока пусто')+'</div>')+'</div>');
+    '<div class="sh-b">'+body+'</div>');
   $('#xClose',sh).addEventListener('click',closeSheet);
   $('#xAdd',sh).addEventListener('click',function(){ sxEdit(kind,null); });
+  if(past.length) $('#xPast',sh).addEventListener('click',function(){ SX_PAST=!SX_PAST; sxList(kind); });
   Array.prototype.forEach.call(sh.querySelectorAll('.sx-list .row'),function(r){
     var swc=r.querySelector('.sx-show');
     if(swc){
@@ -3715,7 +3749,7 @@ function sxEdit(kind,item){
     save(); render(); sxList(kind);
   });
 }
-$('#mcSpec').addEventListener('click',function(){ sxList('s'); });
+$('#mcSpec').addEventListener('click',function(){ SX_PAST=false; sxList('s'); });
 $('#mcDday').addEventListener('click',function(){ sxList('d'); });
 function calGoMonth(n){
   var f=fromISO(MC.month); f.setMonth(f.getMonth()+n); MC.month=isoOf(f);
