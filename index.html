@@ -1862,6 +1862,18 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .sx-past .c{color:var(--text-3);font-variant-numeric:tabular-nums}
 .sx-old{margin-top:10px}
 .sx-old .row .lbl{opacity:.6}
+/* поле даты в окнах особых дней / D-day: системный выбор даты (input type=date) под оформленной «кнопкой» */
+.dt{position:relative;flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:12px;
+  background:var(--chip);color:var(--text);font-size:15px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums;cursor:pointer}
+.dt svg{width:17px;height:17px;flex:none;stroke:var(--accent);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dt.empty .dt-t{color:var(--text-3)}
+.dt:focus-within{box-shadow:0 0 0 2px var(--accent-line)}
+.dt input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;
+  -webkit-appearance:none;appearance:none;background:transparent}
+.dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;cursor:pointer}
+/* окно выбора даты — в цвет темы приложения (а не системы), когда тема задана явно */
+:root[data-theme="light"] .dt{color-scheme:light}
+:root[data-theme="dark"] .dt{color-scheme:dark}
 .sx-empty{padding:18px 4px;text-align:center;color:var(--text-3);font-size:14px}
 .sx-in{flex:2;min-width:0;background:transparent;border:0;outline:none;font-size:15px;color:var(--text);text-align:right}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,41%,320px);column-gap:8px;align-items:stretch}
@@ -2381,7 +2393,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 11:58'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 12:01'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -3716,6 +3728,25 @@ function sxList(kind){
     });
   });
 }
+/* поле даты: видна подпись «2026년 12월 25일» (по языку приложения), а нажатие открывает системный календарь:
+   на iPhone/iPad — колесо iOS, на компьютере — окно браузера. Значение остаётся в формате YYYY-MM-DD. */
+function dateFieldHTML(id){
+  return '<label class="dt"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>'+
+    '<span class="dt-t"></span><input type="date" id="'+id+'"></label>';
+}
+function bindDateField(inp,val){
+  var box=inp.parentNode, t=box.querySelector('.dt-t');
+  function upd(){
+    var v=inp.value, ok=ISO_RE.test(v);
+    t.textContent=ok?fromISO(v).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric'}):tr('Укажите дату');
+    box.classList.toggle('empty',!ok);
+    inp.setAttribute('aria-label',t.textContent);
+  }
+  inp.value=val||''; upd();
+  inp.addEventListener('input',upd); inp.addEventListener('change',upd);
+  // на компьютере щелчок по полю сам календарь не открывает — просим браузер показать его
+  inp.addEventListener('click',function(){ if(inp.showPicker){ try{ inp.showPicker(); }catch(e){} } });
+}
 function sxEdit(kind,item){
   var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false,show:true};
   var sh=openSheet(
@@ -3723,13 +3754,13 @@ function sxEdit(kind,item){
     '<button class="tb r strong" id="xSave">'+tr('Готово')+'</button></div>'+
     '<div class="sh-b"><div class="card">'+
       '<div class="row"><span class="lbl">'+tr('Название')+'</span><input class="sx-in" id="xName" maxlength="40" autocomplete="off"></div>'+
-      '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span><input type="date" id="xDate"></div>'+
+      '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span>'+dateFieldHTML('xDate')+'</div>'+
       (isD?'<div class="row"><span class="lbl">'+tr('Показывать на странице дня')+'</span><label class="sw"><input type="checkbox" id="xShow"'+(x.show!==false?' checked':'')+'><i></i></label></div>':
       '<div class="row"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
       '<div class="row"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
     '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
   var nm=$('#xName',sh), dt=$('#xDate',sh);
-  nm.value=x.name; dt.value=x.date;
+  nm.value=x.name; bindDateField(dt,x.date);
   nm.placeholder=isD?tr('Например: экзамен'):tr('Например: день рождения');
   if(isNew) setTimeout(function(){ nm.focus(); },60);
   $('#xBack',sh).addEventListener('click',function(){ sxList(kind); });
