@@ -308,6 +308,10 @@ var PLANLY_I18N = {
   "Целевая дата": "Target date",
   "Каждый год": "Repeat every year",
   "Красный день": "Mark as red day",
+  "Лунный календарь": "Lunar date",
+  "Лунный": "Lunar",
+  "Лунный {m}.{d}": "Lunar {m}/{d}",
+  "Солнечный: {date}": "Solar: {date}",
   "Показывать на странице дня": "Show on day page",
   "Вход по коду": "Enter your code",
   "Введите свой секретный код — откроется ваш планер.": "Enter your secret code to open your planner.",
@@ -1707,6 +1711,10 @@ var PLANLY_I18N = {
   "Целевая дата": "목표 날짜",
   "Каждый год": "매년 반복",
   "Красный день": "빨간 날로 표시",
+  "Лунный календарь": "음력으로 설정",
+  "Лунный": "음력",
+  "Лунный {m}.{d}": "음력 {m}월 {d}일",
+  "Солнечный: {date}": "양력 {date}",
   "Показывать на странице дня": "하루 페이지에 표시",
   "Вход по коду": "코드 입력",
   "Введите свой секретный код — откроется ваш планер.": "내 비밀 코드를 넣으면 내 플래너가 열려요.",
@@ -1999,6 +2007,9 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .sx-hide{display:none!important}
 .sx-list .row .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx-meta{font-size:13px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+/* длинная подпись (음력 … → …) переносится, а название остаётся видимым */
+.sx-list .row .lbl{flex:0 1 auto;max-width:55%}
+.sx-list .row .sx-meta{flex:1 1 0;min-width:0;white-space:normal;word-break:keep-all;text-align:right}
 .sx-past{display:block;margin:14px auto 0;padding:7px 14px;border-radius:999px;color:var(--btn-text);font-size:13px;font-weight:500}
 .sx-past .c{color:var(--text-2);font-variant-numeric:tabular-nums}
 .sx-old{margin-top:10px}
@@ -2013,6 +2024,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
   -webkit-appearance:none;appearance:none;background:transparent}
 .dt input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:auto;height:auto;margin:0;padding:0;cursor:pointer}
 /* окно выбора даты — в цвет темы приложения (а не системы), когда тема задана явно */
+.sx-sol{padding:8px 16px 0}
 .sx-empty{padding:18px 4px;text-align:center;color:var(--text-3);font-size:14px}
 .sx-in{flex:2;min-width:0;background:transparent;border:0;outline:none;font-size:15px;color:var(--text);text-align:right}
 .pl{display:grid;grid-template-columns:minmax(0,1fr) clamp(124px,41%,320px);column-gap:10px;align-items:stretch;padding:0 1px 30px}
@@ -2560,7 +2572,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='18.12 14:59'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='18.12 15:00'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -2657,7 +2669,7 @@ function normalizeSpecial(x){
   if(!end&&m) end=m[1]+'-'+m[2]+'-'+m[3];
   if(due||end<date) end='';
   return Object.assign({},x,{id:id,date:date,end:end,name:String(x.name||''),
-    yearly:(due||end)?false:!!x.yearly,red:due?false:!!x.red,kind:due?'due':'sp',upd:x.upd||0});
+    yearly:(due||end)?false:!!x.yearly,red:due?false:!!x.red,lunar:(due||end)?false:!!x.lunar,kind:due?'due':'sp',upd:x.upd||0});
 }
 function spId(kind,end){ return (kind==='due'?'due-':(end?'rng'+end.replace(/-/g,'')+'-':''))+uid(); }
 function normalizeDday(x){
@@ -3799,11 +3811,82 @@ function isDue(x){ return x.kind==='due'; }
 function isRng(x){ return !isDue(x)&&!!x.end; }
 /* длина периода в днях и номер дня внутри него */
 function dayNo(a,b){ return Math.round((fromISO(b).getTime()-fromISO(a).getTime())/864e5)+1; }
+/* ---------- 음력(한국, dangi): 음력 년·월·일 → 양력. 인터넷 없이 동작.
+   가능하면 브라우저의 Intl 달력(dangi)을, 안 되면 아래 표(1900–2100, 같은 계산으로 만든 것)를 쓴다.
+   표 한 해 = 36진수 5자리: 0–12비트 달 길이(1=30일), 13–16비트 윤달 위치(0=없음), 17비트~ 설날이 1월 1일에서 며칠째. */
+var LUN_T='2dt5e3tp3m2yu1x27nt63l9hn2nkpn1w8ra3ctwq2hyl51nh3m34evm2ao853qwpx2t6x71z7ob3fo312njoq1q7vt378vd2gguq3wjgy2ytr924vgt3la3a2qcad1tfot3cu6s2hz1l1qbgy34gb62algm3o2ef2t6xj1z7p23fo4a2njys1t7zd378092dms33tpqr2ys6j225i33igz12qe0a1z32s3cv502hykp1nhqr34fit2808b3o2el2t6zx221d63fooi2nlb81tavd3a2bu2dtw53tpqu2ys7q24yph3ih912qd3m1w7fp3cvqd2hz621nlau31me32atee3o2ga2t74p221qq3igk22kqw51qmob378ln2dsbv3qv1p2vz3f24yuh3lay12qefm1w9wl3cvfp2jsr13wity31kty27u0d3qvv82t7l5222z63ihzm2nl7q1qdzq34fh32dsc63tpwa2ysic24t6x3l9op2qd1v1tfl33a0q32f5971ngpm31kyy281g53qwtg2w0951z98z3fo2d2kqi51qdzx34fjh2dz8q3tosy2ytut24w213lave2qdud1w8q53a0ra2f5bp1ngru34es227smd3o49x2w0ui21zme3cvbv2kqje1qe39378tl2ec7m3tp3m2ytd1250zv3ih572njjf1tisb3a0rx2f5gp1nhw234g422auxx3o3z92t6x91z8313fmie2hxh11qend379ah2gnma3tqj62ytra24ymu3ih5j2njkm1tcqd3a11x2hz9l1nloy31llf2808b3o2ej2qdsr1z87u3fn1m2krpx1qmvd378sp2dtw33tpqt2vz1p225kd3ih852qcve1tdph3a2ed2hyyy1no2d31ms52808e3o2fq2t7051z8aa3fnbm2ksdh1the2377t62axzr3qx0r2ys7u225lh3ihd52qd761w7fp3a1wl2f4gb1ktqv31l7v', LUN_T0=1900, LUN_Y={}, LUN_C={};
+function lunParts(f,ms){
+  var m=0,d=0;
+  f.formatToParts(new Date(ms)).forEach(function(p){
+    if(p.type==='month') m=parseInt(p.value.replace(/\D/g,''),10);
+    if(p.type==='day') d=parseInt(p.value.replace(/\D/g,''),10);
+  });
+  return (m&&d)?{m:m,d:d}:null;
+}
+var LUN_F=(function(){
+  try{
+    var f=new Intl.DateTimeFormat('en-u-ca-dangi',{timeZone:'UTC',month:'numeric',day:'numeric'});
+    if(f.resolvedOptions().calendar!=='dangi') return null;
+    var a=lunParts(f,Date.UTC(2026,1,17)), b=lunParts(f,Date.UTC(2026,8,25));   // 2026 설날, 추석
+    return (a&&a.m===1&&a.d===1&&b&&b.m===8&&b.d===15)?f:null;
+  }catch(e){ return null; }
+})();
+function lunYearIntl(y){
+  var ms=Date.UTC(y,0,19), ny=-1, mo=[], i, p;
+  for(i=0;i<36;i++){ p=lunParts(LUN_F,ms+i*864e5); if(p&&p.m===1&&p.d===1){ ny=ms+i*864e5; break; } }
+  if(ny<0) return null;
+  for(i=0;i<420;i++){
+    p=lunParts(LUN_F,ny+i*864e5); if(!p) return null;
+    if(p.d===1){
+      if(i>0&&p.m===1&&mo.length>=12) break;
+      mo.push({m:p.m,leap:mo.length>0&&mo[mo.length-1].m===p.m,len:0});
+    }
+    mo[mo.length-1].len++;
+  }
+  return {ny:ny,mo:mo};
+}
+function lunYearTable(y){
+  var k=y-LUN_T0; if(k<0||k*5>=LUN_T.length) return null;
+  var v=parseInt(LUN_T.substr(k*5,5),36), L=(v>>13)&15, mo=[], i, n=L?13:12;
+  for(i=0;i<n;i++) mo.push({m:(L&&i>=L)?i:i+1,leap:!!L&&i===L,len:(v>>i)&1?30:29});
+  return {ny:Date.UTC(y,0,1)+(v>>17)*864e5,mo:mo};
+}
+function lunYear(y){
+  if(!(y in LUN_Y)){ var r=null; try{ r=LUN_F?lunYearIntl(y):null; }catch(e){} LUN_Y[y]=r||lunYearTable(y); }
+  return LUN_Y[y];
+}
+/* 음력 y년 m월 d일(평달) → 양력 'YYYY-MM-DD'; 그 달에 없는 날(30일)은 그 달 마지막 날. 계산 불가면 '' */
+function lunarToSolar(y,m,d){
+  var key=y+'-'+m+'-'+d;
+  if(key in LUN_C) return LUN_C[key];
+  var info=lunYear(y), r='', ms, i, o;
+  if(info){
+    ms=info.ny;
+    for(i=0;i<info.mo.length;i++){
+      o=info.mo[i];
+      if(o.m===m&&!o.leap){ var t=new Date(ms+(Math.min(d,o.len)-1)*864e5);
+        r=t.getUTCFullYear()+'-'+('0'+(t.getUTCMonth()+1)).slice(-2)+'-'+('0'+t.getUTCDate()).slice(-2); break; }
+      ms+=o.len*864e5;
+    }
+  }
+  return (LUN_C[key]=r);
+}
+/* 음력 특별한 날: date의 년·월·일을 음력으로 본다 */
+function lunMD(x){ return {y:+x.date.slice(0,4),m:+x.date.slice(5,7),d:+x.date.slice(8,10)}; }
+/* 특별한 날의 첫 양력 날짜 */
+function spFirst(x){ if(!x.lunar) return x.date; var l=lunMD(x); return lunarToSolar(l.y,l.m,l.d); }
+function spMatch(x,iso){
+  if(!x.lunar) return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5));
+  if(!x.yearly) return spFirst(x)===iso;
+  var l=lunMD(x), y=+iso.slice(0,4), ly;
+  for(ly=Math.max(l.y,y-1);ly<=y;ly++) if(lunarToSolar(ly,l.m,l.d)===iso) return true;   // 음력 12월은 다음 해 양력에 올 수 있다
+  return false;
+}
 function specialsOn(iso){
   return S.special.filter(function(x){
     if(isDue(x)) return false;
     if(isRng(x)) return x.date<=iso&&iso<=x.end;
-    return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5));
+    return spMatch(x,iso);
   });
 }
 /* дедлайны дня (без повторов; цвет числа не меняют) */
@@ -3900,6 +3983,12 @@ function sxDate(iso,yearly){
 }
 /* ближайшая дата особого дня, начиная с from: для «каждый год» — следующее повторение (29.02 — в високосный год) */
 function spNext(x,from){
+  if(x.lunar){
+    var f=spFirst(x), l=lunMD(x), y=+from.slice(0,4), ly, s;
+    if(!x.yearly||f>=from) return f;
+    for(ly=Math.max(l.y,y-1);ly<=y+1;ly++){ s=lunarToSolar(ly,l.m,l.d); if(s&&s>=from) return s; }
+    return f;
+  }
   if(!x.yearly||x.date>=from) return x.date;
   var md=x.date.slice(5), y=+from.slice(0,4), k, c;
   for(k=0;k<9;k++){ c=(y+k)+'-'+md; if(isoOf(fromISO(c))===c&&c>=from) return c; }
@@ -3912,6 +4001,12 @@ function rngLabel(x){
   var b=fromISO(x.end).toLocaleDateString(LOCALE,{month:'long',day:'numeric'});
   return tr('{a} ~ {b} ({n} дн.)',{a:a,b:b,n:dayNo(x.date,x.end)});
 }
+function lunLabel(x){ var l=lunMD(x); return tr('Лунный {m}.{d}',{m:l.m,d:l.d}); }
+/* строка под особым днём: «음력 8월 15일 → 2027년 9월 15일 · 매년 반복» */
+function spMeta(x,t0){
+  var s=spNext(x,t0), out=x.lunar?lunLabel(x)+(s?' → '+sxDate(s):''):sxDate(s);
+  return out+(x.yearly?' · '+tr('Каждый год'):'');
+}
 var SX_PAST=false;   // в списке особых дней раскрыты прошедшие
 /* список особых дней ('s') или D-day ('d') */
 function sxList(kind){
@@ -3919,14 +4014,16 @@ function sxList(kind){
   var items=arr.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
   if(!isD){
     // прошедшие (не ежегодные, дата раньше сегодня) прячем под кнопку; ежегодные — по ближайшему повторению
-    // период уходит в прошедшие только после последнего дня
-    past=items.filter(function(x){ return !x.yearly&&(x.end||x.date)<t0; }).reverse();
-    items=items.filter(function(x){ return x.yearly||(x.end||x.date)>=t0; })
+    // период уходит в прошедшие только после последнего дня; лунный — по своей солнечной дате
+    var spKey=function(x){ return x.end||spFirst(x); };
+    past=items.filter(function(x){ return !x.yearly&&spKey(x)<t0; })
+      .sort(function(a,b){ var p=spKey(a), q=spKey(b); return p<q?1:(p>q?-1:0); });
+    items=items.filter(function(x){ return x.yearly||spKey(x)>=t0; })
       .map(function(x){ return {x:x,n:spNext(x,t0)}; })
       .sort(function(a,b){ return a.n<b.n?-1:(a.n>b.n?1:0); }).map(function(o){ return o.x; });
   }
   function rowHTML(x){
-    var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(isRng(x)?rngLabel(x):(x.yearly?sxDate(spNext(x,t0))+' · '+tr('Каждый год'):sxDate(x.date)));
+    var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(isRng(x)?rngLabel(x):spMeta(x,t0));
     return '<div class="row" data-id="'+esc(x.id)+'">'+(isD?'':'<i class="sx-dot'+(isDue(x)?' due':'')+'"></i>')+
       '<span class="lbl"'+(isD?'':' style="color:var('+(isDue(x)?'--due':(x.red?'--sun':'--spc'))+')"')+'>'+esc(x.name)+'</span>'+
       '<span class="sx-meta">'+esc(meta)+'</span>'+
@@ -3990,7 +4087,7 @@ function bindDateField(inp,val){
   inp.addEventListener('click',function(){ if(inp.showPicker){ try{ inp.showPicker(); }catch(e){} } });
 }
 function sxEdit(kind,item){
-  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),end:'',yearly:false,red:false,show:true,kind:'sp'};
+  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),end:'',yearly:false,red:false,lunar:false,show:true,kind:'sp'};
   var K=isDue(x)?'due':'sp';   // тип записи: особый день или дедлайн
   var RG=!isD&&isRng(x);       // период: дата начала и дата окончания
   var sh=openSheet(
@@ -4005,16 +4102,31 @@ function sxEdit(kind,item){
         '<div class="row sx-sp"><span class="lbl">'+tr('Период')+'</span><label class="sw"><input type="checkbox" id="xRng"'+(RG?' checked':'')+'><i></i></label></div>')+
       (isD?'<div class="row"><span class="lbl">'+tr('Показывать на странице дня')+'</span><label class="sw"><input type="checkbox" id="xShow"'+(x.show!==false?' checked':'')+'><i></i></label></div>':
       '<div class="row sx-sp sx-one"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
-      '<div class="row sx-sp"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
-    '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
-  var nm=$('#xName',sh), dt=$('#xDate',sh);
+      '<div class="row sx-sp"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>'+
+      '<div class="row sx-sp sx-one"><span class="lbl">'+tr('Лунный календарь')+'</span><label class="sw"><input type="checkbox" id="xLun"'+(x.lunar?' checked':'')+'><i></i></label></div>')+
+    '</div>'+(isD?'':'<div class="hint sx-sol" id="xSol" aria-live="polite" hidden></div>')+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
+  var nm=$('#xName',sh), dt=$('#xDate',sh), lunUpd=null;
   nm.value=x.name; bindDateField(dt,x.date);
+  if(!isD){
+    // 음력이 켜져 있으면 입력 칸에 «음력»을 붙이고, 아래에 그 양력 날짜를 보여 준다
+    var lun=$('#xLun',sh), sol=$('#xSol',sh), dtT=dt.parentNode.querySelector('.dt-t');
+    lunUpd=function(){
+      var v=dt.value, ok=ISO_RE.test(v), on=lun.checked&&K!=='due'&&!$('#xRng',sh).checked;   // у дедлайна лунной даты нет
+      dtT.textContent=(on&&ok?tr('Лунный')+' ':'')+(ok?fromISO(v).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric'}):tr('Укажите дату'));
+      dt.setAttribute('aria-label',dtT.textContent);
+      var s=on&&ok?spFirst({date:v,lunar:true}):'';
+      sol.textContent=s?tr('Солнечный: {date}',{date:fromISO(s).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'short'})}):'';
+      sol.hidden=!s;
+    };
+    lun.addEventListener('change',lunUpd); dt.addEventListener('input',lunUpd); dt.addEventListener('change',lunUpd); lunUpd();
+  }
   function setKind(k){
     K=k;
     $$('#xKind button',sh).forEach(function(b){ b.classList.toggle('on',b.dataset.k===K); b.setAttribute('aria-pressed',b.dataset.k===K); });
     rowsUpd();
     $('#xTitle',sh).textContent=tr(K==='due'?'Дедлайн':'Особый день');
     nm.placeholder=tr(K==='due'?'Например: сдать отчёт':'Например: день рождения');
+    if(lunUpd) lunUpd();
   }
   // что видно: у дедлайна — только название и дата; у периода — начало и конец, без «каждый год»
   function rowsUpd(){
@@ -4023,6 +4135,7 @@ function sxEdit(kind,item){
     $$('.sx-one',sh).forEach(function(r){ if(rg) r.classList.add('sx-hide'); });
     $$('.sx-rng',sh).forEach(function(r){ r.classList.toggle('sx-hide',!rg); });
     $('#xDateL',sh).textContent=tr(rg?'Дата начала':'Дата');
+    if(lunUpd) lunUpd();
   }
   if(isD) nm.placeholder=tr('Например: экзамен');
   else{
@@ -4045,8 +4158,8 @@ function sxEdit(kind,item){
     if(rg&&!ISO_RE.test(e)){ toast(tr('Укажите дату окончания')); return; }
     if(rg&&e<d){ toast(tr('Дата окончания раньше даты начала')); return; }
     var o=isD?{name:n,date:d,show:$('#xShow',sh).checked}:
-      (K==='due'?{name:n,date:d,end:'',yearly:false,red:false,kind:'due'}:
-        {name:n,date:d,end:e,yearly:rg?false:$('#xYear',sh).checked,red:$('#xRed',sh).checked,kind:'sp'});
+      (K==='due'?{name:n,date:d,end:'',yearly:false,red:false,lunar:false,kind:'due'}:
+        {name:n,date:d,end:e,yearly:rg?false:$('#xYear',sh).checked,red:$('#xRed',sh).checked,lunar:rg?false:$('#xLun',sh).checked,kind:'sp'});
     if(isNew){ o.id=isD?uid():spId(K,e); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
     else if(!isD&&((isDue(item)?'due':'sp')!==K||(item.end||'')!==e)){
       // тип или конец периода сменились — новая запись с новым id (старая уходит как удалённая):
