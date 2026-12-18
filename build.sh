@@ -12,19 +12,19 @@ cat <<'HEAD'
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
 <meta name="description" content="to do planner — минималистичный планировщик дня с временной шкалой.">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f2f2f7">
+<meta name="theme-color" content="#CFCABC">
 <meta name="format-detection" content="telephone=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="to do planner">
 <link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-180.png">
-<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/icon-gold-180.png">
+<link rel="icon" href="icons/icon-gold-192.png">
 <title>to do planner</title>
 <style>
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:#f2f2f7;color-scheme:light dark;font:14px system-ui}
+  body{margin:0;background:#CFCABC;color-scheme:light dark;font:14px system-ui}
   img{max-width:100%}
   [hidden]{display:none!important}
 </style>
@@ -71,6 +71,8 @@ import sys
 p='dist/widget.html'; s=open(p, encoding='utf-8').read()
 open(p, 'w', encoding='utf-8', newline='\n').write(s.replace('__WBUILD__', sys.argv[1]))
 PYEOF
-sed "s/planly-v1/planly-$VER/" sw.js > dist/sw.js
+sed "s/planly-v2/planly-v2-$VER/" sw.js > dist/sw.js
 cp -R icons dist/icons
-echo "dist/ готов, версия кэша planly-$VER"
+# заголовки Cloudflare Pages: manifest, sw.js и иконки браузер каждый раз перепроверяет
+cp _headers dist/
+echo "dist/ готов, версия кэша planly-v2-$VER"

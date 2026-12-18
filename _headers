@@ -1,0 +1,10 @@
+# Cloudflare Pages: эти файлы браузер и домашний экран всегда перепроверяют у сервера,
+# чтобы новая иконка и новый manifest доходили сразу (иконки меняют и имя при смене цвета)
+/manifest.json
+  Cache-Control: no-cache
+/widget.webmanifest
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/icons/*
+  Cache-Control: no-cache

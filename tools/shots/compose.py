@@ -61,7 +61,7 @@ try:
 except Exception:
     fBig = fMid = fSm = ImageFont.load_default()
 # logo mark: green rounded square with the timeline glyph from the app icon
-icon = Image.open(os.path.join(DOCS, "..", "icons", "icon-512.png")).convert("RGBA").resize((200, 200), Image.LANCZOS)
+icon = Image.open(os.path.join(DOCS, "..", "icons", "icon-gold-512.png")).convert("RGBA").resize((200, 200), Image.LANCZOS)
 sp.alpha_composite(icon, (160, 190))
 d.text((400, 170), "Planly", font=fBig, fill=INK)
 d.text((170, 470), "A minimalist day planner that lives in your browser.", font=fMid, fill=INK)

@@ -1,8 +1,8 @@
 /* Planly service worker: офлайн-кэш оболочки приложения. */
-const CACHE = 'planly-v1';
+const CACHE = 'planly-v2';   // build.sh дописывает к имени время сборки
 const ASSETS = [
   './', './index.html', './manifest.json',
-  './icons/icon-192.png', './icons/icon-512.png', './icons/icon-180.png'
+  './icons/icon-gold-192.png', './icons/icon-gold-512.png', './icons/icon-gold-180.png'
 ];
 
 const OFFLINE_PAGE = `<!doctype html><html><head><meta charset="utf-8">
