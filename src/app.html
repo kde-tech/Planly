@@ -188,7 +188,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .mc-panel{margin-top:16px}
 .pl-date{font-size:20px;font-weight:600;letter-spacing:-.3px;padding:0 4px 10px;color:var(--text)}
 /* ---- праздники, особые дни, D-day ---- */
-.mc-top{display:flex;align-items:baseline;gap:3px;min-width:0}
+.mc-top{display:flex;align-items:baseline;gap:3px;min-width:0;flex:none;height:15px;overflow:hidden}   /* высота строки числа постоянна — ленты недели на одной высоте */
 .mc-top .n{flex:none}
 .mc-tag{flex:1;min-width:0;font-size:9.5px;line-height:15px;font-weight:500;letter-spacing:-.3px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* вторая и следующие строки имён: каждое имя — своя строка; длинное — с многоточием */
@@ -215,10 +215,9 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .mc-band.s .mc-bl{padding-left:4px}
 @media (min-width:700px){ .mc-band{height:15px;line-height:15px;font-size:11px;letter-spacing:0} }
 @media (max-width:420px){ .mc-c{--cp:2px} .mc-nm{padding-left:2px}
-  .mc-top{flex-wrap:wrap;column-gap:3px}
-  .mc-top .mc-tag{flex:1 1 auto;min-width:auto}   /* не влезает рядом с числом — переходит под него, слово не рвётся */
-  .mc-tag{white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-top:1.5px}
-  .mc-nm{line-height:12px;padding-top:0;margin-top:3px} }
+  /* имя рядом с числом — всегда одна строка (число не сдвигается); строки ниже — до двух строк */
+  .mc-nm{white-space:normal;word-break:keep-all;overflow-wrap:break-word;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;
+    line-height:12px;margin-top:3px} }
 @media (min-width:700px){ .mc-tag{font-size:11px;letter-spacing:0} .mc-nm{line-height:15px} }
 .hb{display:flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:999px;color:var(--btn-text);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
 .hb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -2102,12 +2101,15 @@ function renderCalGrid(){
         bands+='<span class="mc-band '+(r.red?'red':'spc')+(iso===r.date?' s':'')+(iso===r.end?' e':'')+'">'+
           (lb?'<span class="mc-bl" style="--n:'+dayNo(iso,r.end<wEnd?r.end:wEnd)+'">'+esc(r.name)+'</span>':'')+'</span>';
       }
-      names=names.filter(function(o){ return !(o.x&&isRng(o.x)); });
     }
+    // место справа от числа — всегда для одного однодневного имени: особый день, иначе праздник
+    // (дедлайн туда не поднимается). Под ним — ленты периодов, затем остальные: особые дни → праздник → дедлайны.
+    var one=names.filter(function(o){ return !(o.x&&isRng(o.x)); });
+    var lst=one.filter(function(o){ return o.c!=='due'; }), dues=one.filter(function(o){ return o.c==='due'; });
+    var top=lst.slice(0,1), rest=lst.slice(1).concat(dues);
     // каждая лишняя строка имени забирает строку у дел; дела сворачиваются в «+N»
-    var extra=byLane.length?byLane.length+names.length:Math.max(0,names.length-1);
+    var extra=byLane.length+rest.length;
     var cap=Math.max(0,3-extra), shown=list.length>cap?cap:list.length;
-    var top=byLane.length?[]:names.slice(0,1), rest=byLane.length?names:names.slice(1);
     html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(dc?' '+dc:'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+(byLane.length?' mc-hasband':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+
       // клетка с подписью ленты — выше соседей справа, чтобы длинное имя ложилось поверх их ленты
       (lbl?' style="position:relative;z-index:'+(10-i%7)+'"':'')+'>'+
