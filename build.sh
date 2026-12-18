@@ -65,6 +65,12 @@ cp widget.html widget.webmanifest dist/
 mkdir -p .build
 { echo '<script>'; cat src/i18n.js; echo '</script>'; cat src/app.html; } > .build/artifact.html
 printf '%s' "$BUILD_STAMP" > dist/version.txt
+# widget.html knows which build it is, and reloads itself when version.txt says a newer one is out
+python3 - "$BUILD_STAMP" <<'PYEOF'
+import sys
+p='dist/widget.html'; s=open(p, encoding='utf-8').read()
+open(p, 'w', encoding='utf-8', newline='\n').write(s.replace('__WBUILD__', sys.argv[1]))
+PYEOF
 sed "s/planly-v1/planly-$VER/" sw.js > dist/sw.js
 cp -R icons dist/icons
 echo "dist/ готов, версия кэша planly-$VER"

@@ -44,6 +44,15 @@ function onScreen(b) {
   });
 }
 
+/* 페이지 파일(HTML)은 늘 새로 받게: 브라우저 캐시와 service worker 캐시만 비운다 (위젯 키가 든 localStorage는 그대로) */
+async function freshPage() {
+  try {
+    const ses = require('electron').session.defaultSession;
+    await ses.clearCache();
+    await ses.clearStorageData({ storages: ['cachestorage', 'serviceworkers'] });
+  } catch (e) {}
+}
+
 function createWindow() {
   const wa = screen.getPrimaryDisplay().workArea;
   if (st.x == null || !onScreen(st)) { st.x = wa.x + wa.width - st.w - 24; st.y = wa.y + 24; }
@@ -106,7 +115,7 @@ function buildMenu() {
       click: () => { if ((st.look || '') === v) return; st.look = v; saveState(); remakeWindow(); } }))
       .concat([{ type: 'separator' }], INKS.map(([v, name]) => ({ label: name, type: 'radio', enabled: !!st.look, checked: (st.ink || 'w') === v,
         click: () => { st.ink = v; saveState(); if (win) win.loadURL(pageURL()); } }))) },
-    { label: '새로 고침', click: () => win && win.loadURL(pageURL()) },
+    { label: '새로 고침', click: async () => { await freshPage(); if (win) win.loadURL(pageURL()); } },
     { type: 'separator' },
     { label: '컴퓨터를 켤 때 자동 실행', type: 'checkbox', checked: auto,
       click: m => { app.setLoginItemSettings({ openAtLogin: m.checked }); st.autoSet = true; saveState(); } },
@@ -133,7 +142,7 @@ else {
     // 처음 실행할 때 한 번: 컴퓨터를 켜면 자동으로 뜨게 (설치한 프로그램일 때만)
     if (!st.autoSet && app.isPackaged) { app.setLoginItemSettings({ openAtLogin: true }); st.autoSet = true; saveState(); }
     createTray();
-    createWindow();
+    freshPage().then(createWindow);
   });
   app.on('window-all-closed', () => {});    // 창을 닫아도 알림 영역에 남는다 (끝내기는 메뉴에서)
 }

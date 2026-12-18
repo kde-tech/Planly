@@ -564,6 +564,17 @@ setInterval(() => {
 setInterval(() => { if (isoOf(new Date()) !== lastDay) load(); else if (DATA && $('kIn') == null) render(); }, 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - AT > 5 * 1000) load(); });
 addEventListener('focus', () => { if (Date.now() - AT > 3 * 1000) load(); });
+// 위젯 페이지 자체가 새로 배포되면(모양 · 기능 수정) 알아서 새 페이지로 바꾼다: 2분마다 version.txt와 이 페이지의 빌드를 비교
+const PAGE_BUILD = '__WBUILD__';
+async function pageUpdate() {
+  if (PAGE_BUILD.indexOf('WBUILD') >= 0 || DEMO) return;          // 빌드 안 거친 파일(로컬 시험)에서는 하지 않는다
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' });
+    const v = r.ok ? (await r.text()).trim() : '';
+    if (v && v !== PAGE_BUILD && v.length < 40) { await fetch(location.href, { cache: 'reload' }).catch(() => {}); location.reload(); }
+  } catch (e) {}
+}
+setTimeout(pageUpdate, 5000); setInterval(pageUpdate, 2 * 60 * 1000);
 // 같은 브라우저에서 연 to do planner 앱이 서버에 저장을 마치면 알려 준다 (src/app.html의 syncNow)
 try { new BroadcastChannel('planly-sync').onmessage = () => setTimeout(load, 300); } catch (e) {}
 if (matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => DATA && render());
