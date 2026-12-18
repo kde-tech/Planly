@@ -653,6 +653,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
       </div>
       <div class="grow"></div>
       <button class="today-pill" id="bToday" hidden data-i18n="Сегодня">Сегодня</button>
+      <button class="ib" id="bWgRun" hidden aria-label="Обновить виджет" data-i18n-aria="Обновить виджет"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 11-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
       <div class="viewseg" id="modeSeg">
         <button data-m="scale" class="on" aria-label="Временная шкала" data-i18n-aria="Временная шкала"><svg viewBox="0 0 24 24"><path d="M4 3v18"/><rect x="8" y="4.5" width="12" height="6" rx="2"/><rect x="8" y="13.5" width="8.5" height="6" rx="2"/></svg></button>
         <button data-m="list" aria-label="Список" data-i18n-aria="Список"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></button>
@@ -3167,6 +3168,7 @@ function openSettings(){
         '<button class="tb r" id="sLogout" style="color:var(--red)">'+tr('Выйти')+'</button></div></div>':'')+
       '<div class="hint">'+tr('Виджет')+'</div>'+
       '<div class="card" id="wgBox"></div>'+
+      '<div class="card" id="wgRunBox" hidden></div>'+
       '<div class="hint">'+tr('Ключ виджета только читает план: менять и удалять дела по нему нельзя.')+'</div>'+
       '<div class="hint">'+tr('Инструменты')+'</div>'+
       '<div class="card"><div class="row"><span class="lbl">'+tr('Разгрузить дела за период')+'</span>'+
@@ -3242,6 +3244,7 @@ function openSettings(){
   if($('#sLogout',sh)) $('#sLogout',sh).addEventListener('click',openLogout);
   renderSyncBox($('#syncBox',sh));
   renderWidgetBox($('#wgBox',sh));
+  renderWgRun($('#wgRunBox',sh));
   syncVals();
 }
 
@@ -3436,6 +3439,42 @@ function syncNow(manual){
 var widgetBC=null;
 function widgetPing(){
   try{ if(!widgetBC) widgetBC=new BroadcastChannel('planly-sync'); widgetBC.postMessage({at:Date.now()}); }catch(e){}
+}
+/* ---------- «Обновить виджет» (только iPhone/iPad): сначала синхронизация, потом запуск скрипта Scriptable ----------
+   scriptable:///run/<имя>?refresh=1 — скрипт берёт свежие данные с сервера, обновляет свой кэш и возвращается сюда.
+   Имя скрипта хранится только на этом устройстве (по умолчанию пусто). */
+var WRUN='planly.wgScript';
+var IS_IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function wgScriptName(){ try{ return (localStorage.getItem(WRUN)||'').trim(); }catch(e){ return ''; } }
+/* syncNow, а если синхронизация уже идёт — дождаться её конца (не дольше 10 с) */
+function syncAndWait(){
+  clearTimeout(syncTimer);
+  var p=syncNow(false);
+  if(p) return p;
+  if(!sync.code||!sync.busy) return Promise.resolve();
+  return new Promise(function(res){ var n=0; (function w(){ if(!sync.busy||++n>40) res(); else setTimeout(w,250); })(); });
+}
+function runWidgetRefresh(){
+  var name=wgScriptName();
+  if(!name){ toast(tr('Сначала впишите имя скрипта Scriptable в Настройках → Виджет')); openSettings(); return; }
+  toast(tr('Синхронизируем и открываем Scriptable…'));
+  syncAndWait().then(function(){
+    if(sync.code&&sync.state==='err') toast(tr('Синхронизация не удалась — открываем Scriptable'));
+    location.href='scriptable:///run/'+encodeURIComponent(name)+'?refresh=1';
+  });
+}
+function renderWgRun(box){
+  if(!box) return;
+  if(!IS_IOS){ box.hidden=true; box.innerHTML=''; return; }
+  box.hidden=false;
+  box.innerHTML='<div class="row"><span class="lbl">'+tr('Имя скрипта в Scriptable')+'</span>'+
+    '<input id="wgName" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="'+esc(tr('например, to do planner'))+'" '+
+    'style="flex:1;min-width:0;text-align:right;border:0;background:transparent;font:inherit;color:var(--text)"></div>'+
+    '<div class="row"><span class="lbl">'+tr('Обновить виджет')+'</span><button class="tb r" id="wgRun" style="min-width:0">'+tr('Обновить')+'</button></div>';
+  var inp=$('#wgName',box), keep=function(){ try{ localStorage.setItem(WRUN,inp.value.trim()); }catch(e){} };
+  inp.value=wgScriptName();
+  inp.addEventListener('change',keep);
+  $('#wgRun',box).addEventListener('click',function(){ keep(); runWidgetRefresh(); });
 }
 function scheduleSync(){
   if(!sync.code) return;
@@ -3711,6 +3750,8 @@ $('#strip').addEventListener('click',function(e){
 $('#bPrev').addEventListener('click',function(){goDay(addDays(S.date,-1));});
 $('#bNext').addEventListener('click',function(){goDay(addDays(S.date,1));});
 $('#bToday').addEventListener('click',function(){goDay(todayISO());focusDay();});
+$('#bWgRun').hidden=!IS_IOS;                                   // только iPhone/iPad
+$('#bWgRun').addEventListener('click',runWidgetRefresh);
 $('#bSet1').addEventListener('click',openSettings);
 $('#bSet2').addEventListener('click',openSettings);
 $('#bSet3').addEventListener('click',openSettings);

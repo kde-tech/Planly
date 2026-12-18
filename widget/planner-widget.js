@@ -46,6 +46,9 @@
    glass와 lock은 그림(DrawContext · addImage · backgroundImage) 없이 addStack · addText만 쓴다.
    배경을 비워 두어 아이폰의 투명·색조 모양이 그대로 보이고, 색 대신 굵기 · 크기 · 투명도 · 기호로 구분한다.
 
+   플래너 앱의 "위젯 새로 고침" 버튼은 scriptable:///run/스크립트이름?refresh=1 로 이 스크립트를 실행한다:
+   메뉴 없이 서버에서 새로 받아 캐시를 갱신하고 플래너(todoplanner.pages.dev)로 돌아간다.
+
    위젯 키는 이 파일에 적지 않는다. Scriptable 앱에서 이 스크립트를 한 번 실행하면
    키를 물어보고 iPhone Keychain에 저장한다. 키는 앱 설정 → 위젯에서 만든다(읽기 전용).
 
@@ -2078,6 +2081,14 @@ async function autoUpdate(force) {
   return { state: 'updated', lines: code.split('\n').length };
 }
 
+/* ---------- 플래너 앱의 "위젯 새로 고침" 버튼: scriptable:///run/스크립트이름?refresh=1 ----------
+   미리 보기 메뉴 없이 서버에서 새로 받아 캐시만 갱신하고(한 달치 · 8일치 둘 다) 바로 플래너로 돌아간다 */
+async function refreshRun() {
+  const today = isoOf(new Date());
+  for (const kind of ['main', 'day']) { try { await getData(today, kind); } catch (e) {} }
+  Safari.open(SERVER + '/');
+}
+
 async function main() {
   const p = parseParam(args.widgetParameter);
   DEBUG = p.debug; SIZE_FORCE = p.size; FORCE_TALL = p.tall;
@@ -2093,6 +2104,8 @@ async function main() {
     catch (e) { w = errorWidget(e, raw); }
     if (!p.noupdate) { try { await autoUpdate(false); } catch (e) {} }       // 위젯은 이미 다 만들었다: 업데이트가 실패해도 그대로 보여 준다
     Script.setWidget(w);
+  } else if (args.queryParameters && args.queryParameters.refresh) {
+    try { await refreshRun(); } catch (e) { console.error(e); }
   } else {
     try { await appMenu(); }
     catch (e) { console.error(e); await errorWidget(e).presentMedium(); }
