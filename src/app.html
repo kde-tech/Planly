@@ -130,9 +130,6 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .mc-wd .sun,.mc-c.sun .n,.mc-c.sun.today .n{color:var(--sun)}
 .mc-panel{margin-top:16px}
 .pl-date{font-size:20px;font-weight:600;letter-spacing:-.3px;padding:0 4px 10px;color:var(--text)}
-.pl-date.sat{color:var(--sat)}
-.pl-date.sun{color:var(--sun)}
-.pl-date.spc{color:var(--spc)}
 /* ---- праздники, особые дни, D-day ---- */
 .mc-top{display:flex;align-items:baseline;gap:3px;min-width:0}
 .mc-top .n{flex:none}
@@ -2189,9 +2186,8 @@ function renderPlanner(){
   list.forEach(function(t,i){ rows+=plLineHTML(t,i); });
   for(i=list.length;i<Math.max(PL_MIN_LINES,list.length+1);i++) rows+=plEmptyHTML(i===list.length);
   var was=plRendering; plRendering=true;
-  var wd=fromISO(MC.sel).getDay();
-  var dc=dayColor(MC.sel), dcls=dc==='spc'?' spc':((dc==='red'||wd===0)?' sun':(wd===6?' sat':''));
-  host.innerHTML='<div class="pl-dh"><div class="pl-date'+dcls+'" id="plDate">'+
+  // заголовок дня всегда обычного цвета текста; цвета выходных, праздников и особых дней — только в клетках месяца
+  host.innerHTML='<div class="pl-dh"><div class="pl-date" id="plDate">'+
     esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+ddChips(MC.sel)+'</div>'+
     '<div class="pl">'+
     '<div class="pl-col"><div class="pl-h">'+tr('ЗАДАЧИ')+'</div><div class="pl-body" id="plTasks">'+rows+'</div></div>'+
