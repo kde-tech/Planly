@@ -175,13 +175,13 @@ button{background:none;border:0;padding:0;cursor:pointer}
 }
 /* ---- «страница дня»: две карточки TASKS | TIME TABLE в духе стандартных приложений iOS ---- */
 :root{--pl-grid:rgba(140,124,96,.014);--pl-line:rgba(160,146,120,.13);--pl-cell:rgba(160,146,120,.05);--pl-ink:var(--text-2);
-  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#436DAD;--sun:#B44A38;--spc:#44825A}
+  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#436DAD;--sun:#B44A38;--spc:#44825A;--due:#B8742A}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){--pl-grid:rgba(255,255,255,.010);--pl-line:rgba(160,146,120,.12);--pl-cell:rgba(160,146,120,.05);
-    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A}
+    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C}
 }
 :root[data-theme="dark"]{--pl-grid:rgba(255,255,255,.010);--pl-line:rgba(160,146,120,.12);--pl-cell:rgba(160,146,120,.05);
-    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A}
+    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C}
 /* выходные: суббота синим, воскресенье красным (и в шапке дней недели) */
 .mc-wd .sat,.mc-c.sat .n,.mc-c.sat.today .n{color:var(--sat)}
 .mc-wd .sun,.mc-c.sun .n,.mc-c.sun.today .n{color:var(--sun)}
@@ -190,11 +190,22 @@ button{background:none;border:0;padding:0;cursor:pointer}
 /* ---- праздники, особые дни, D-day ---- */
 .mc-top{display:flex;align-items:baseline;gap:3px;min-width:0}
 .mc-top .n{flex:none}
-.mc-tag{flex:1;min-width:0;font-size:9.5px;line-height:15px;font-weight:500;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-tag .red,.mc-c.red .n,.mc-c.red.today .n{color:var(--sun)}
+.mc-tag{flex:1;min-width:0;font-size:9.5px;line-height:15px;font-weight:500;letter-spacing:-.3px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* вторая и следующие строки имён: каждое имя — своя строка; длинное — с многоточием */
+.mc-nm{flex:none;display:block;line-height:13px;padding-left:3px}
+.mc-tag.red,.mc-c.red .n,.mc-c.red.today .n{color:var(--sun)}
 /* особый день — зелёным, поверх субботы/воскресенья/праздника (если не отмечен красным) */
-.mc-tag .spc,.mc-c.spc .n,.mc-c.spc.today .n{color:var(--spc)}
-@media (min-width:700px){ .mc-tag{font-size:11px} }
+.mc-tag.spc,.mc-c.spc .n,.mc-c.spc.today .n{color:var(--spc)}
+/* дедлайн — оранжевым; цвет числа не меняет */
+.mc-tag.due{color:var(--due)}
+/* узкий телефон (клетка ~44px): имя, которое не влезает в строку, переносится на вторую строку,
+   а не обрезается; многоточие — только после двух строк. Неделя при этом становится выше. */
+@media (max-width:420px){ .mc-c{padding:3px 2px} .mc-nm{padding-left:2px}
+  .mc-top{flex-wrap:wrap;column-gap:3px}
+  .mc-top .mc-tag{flex:1 1 auto;min-width:auto}   /* не влезает рядом с числом — переходит под него, слово не рвётся */
+  .mc-tag{white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-top:1.5px}
+  .mc-nm{line-height:12px;padding-top:0;margin-top:3px} }
+@media (min-width:700px){ .mc-tag{font-size:11px;letter-spacing:0} .mc-nm{line-height:15px} }
 .hb{display:flex;align-items:center;gap:5px;height:34px;padding:0 13px;border-radius:999px;color:var(--btn-text);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
 .hb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 @media (max-width:600px){
@@ -208,8 +219,17 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .pl-dh{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:0 4px 10px}
 .pl-dh .pl-date{padding:0 6px 0 0}
 .pl-dd{font-size:12.5px;font-weight:600;line-height:1;padding:7px 12px;border-radius:999px;color:var(--dd-text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-names{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:2px 12px;padding:0 2px 2px;font-size:13.5px;font-weight:600;line-height:19px}
+.pl-names .red{color:var(--sun)}.pl-names .spc{color:var(--spc)}.pl-names .due{color:var(--due)}
 .pl-dd.dd-now{background:var(--today-bg);box-shadow:0 0 0 1.5px var(--today-ring),0 6px 10px rgba(95,85,65,.14)}
 .sx-list .row{cursor:pointer}
+.sx-gh{padding:16px 16px 6px;font-size:12.5px;font-weight:600;color:var(--text-2);letter-spacing:.2px}
+.sx-gh:first-child{padding-top:2px}
+.sx-dot{flex:none;width:8px;height:8px;border-radius:50%;margin-right:10px;background:var(--spc)}
+.sx-dot.due{background:var(--due)}
+.sx-kind{padding:10px 12px}
+.sx-kind .seg{flex:1}
+.sx-hide{display:none!important}
 .sx-list .row .lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sx-meta{font-size:13px;color:var(--text-2);white-space:nowrap;font-variant-numeric:tabular-nums}
 .sx-past{display:block;margin:14px auto 0;padding:7px 14px;border-radius:999px;color:var(--btn-text);font-size:13px;font-weight:500}
@@ -631,7 +651,7 @@ textarea.f-note{width:100%;background:var(--field);border:0;border-radius:12px;p
         <h1 id="mcTitle"></h1>
       </div>
       <div class="grow"></div>
-      <button class="hb" id="mcSpec" aria-label="Особые дни" data-i18n-aria="Особые дни"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span data-i18n="Особые дни">Особые дни</span></button>
+      <button class="hb" id="mcSpec" aria-label="Особые дни и дедлайны" data-i18n-aria="Особые дни и дедлайны"><svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg><span data-i18n="Особые дни и дедлайны">Особые дни и дедлайны</span></button>
       <button class="hb" id="mcDday" aria-label="D-day"><svg viewBox="0 0 24 24"><path d="M5 21V4M5 4h12l-2.5 4L17 12H5"/></svg><span>D-day</span></button>
       <button class="ib" id="mcPrev" aria-label="Предыдущий месяц" data-i18n-aria="Предыдущий месяц"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="ib" id="mcNext" aria-label="Следующий месяц" data-i18n-aria="Следующий месяц"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -861,9 +881,12 @@ function stampChanges(){
   buildShadow();
 }
 var ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
+/* тип записи хранится и в поле kind, и в префиксе id «due-»: старые версии приложения
+   выбрасывают незнакомые поля при синхронизации, а id сохраняют. Незнакомые поля оставляем как есть. */
 function normalizeSpecial(x){
-  return {id:x.id||uid(),date:ISO_RE.test(x.date||'')?x.date:todayISO(),name:String(x.name||''),
-    yearly:!!x.yearly,red:!!x.red,upd:x.upd||0};
+  var id=String(x.id||uid()), due=x.kind==='due'||id.indexOf('due-')===0;
+  return Object.assign({},x,{id:id,date:ISO_RE.test(x.date||'')?x.date:todayISO(),name:String(x.name||''),
+    yearly:due?false:!!x.yearly,red:due?false:!!x.red,kind:due?'due':'sp',upd:x.upd||0});
 }
 function normalizeDday(x){
   return {id:x.id||uid(),name:String(x.name||''),date:ISO_RE.test(x.date||'')?x.date:todayISO(),show:x.show!==false,upd:x.upd||0};
@@ -2000,8 +2023,18 @@ var HOL_EN={'신정':"New Year's Day",'설날':'Seollal','삼일절':'Independen
   '추석':'Chuseok','개천절':'National Foundation Day','한글날':'Hangeul Day','성탄절':'Christmas',
   '지방선거':'Local elections','국회의원선거':'General election'};
 function holName(n){ return LANG==='ko'?n:n.split('·').map(function(x){ return HOL_EN[x]||x; }).join(' · '); }
+function isDue(x){ return x.kind==='due'; }
 function specialsOn(iso){
-  return S.special.filter(function(x){ return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5)); });
+  return S.special.filter(function(x){ return !isDue(x)&&(x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5))); });
+}
+/* дедлайны дня (без повторов; цвет числа не меняют) */
+function duesOn(iso){ return S.special.filter(function(x){ return isDue(x)&&x.date===iso; }); }
+/* все имена дня по порядку: особые дни → праздник → дедлайны */
+function dayNames(iso){
+  var hol=HOL[iso];
+  return specialsOn(iso).map(function(x){ return {n:x.name,c:x.red?'red':'spc'}; })
+    .concat(hol?[{n:holName(hol),c:'red'}]:[])
+    .concat(duesOn(iso).map(function(x){ return {n:x.name,c:'due'}; }));
 }
 /* цвет дня: особый день — зелёный (красный, если отмечен «красным днём»), иначе праздник — красный; '' — по дню недели */
 function dayColor(iso){
@@ -2019,14 +2052,15 @@ function renderCalGrid(){
   for(i=0;i<rows*7;i++){
     var d=new Date(y,m,1-lead+i), iso=isoOf(d);
     var list=(by[iso]||[]).sort(function(a,b){ return (calDone(a)-calDone(b))||calOrder(a,b); });
-    var hol=HOL[iso], sp=specialsOn(iso), dc=dayColor(iso);
-    var names=(hol?[{n:holName(hol),c:'red'}]:[]).concat(sp.map(function(x){ return {n:x.name,c:x.red?'red':'spc'}; }));
+    var dc=dayColor(iso), names=dayNames(iso);
     var tags=names.map(function(o){ return o.n; }).join(', ');
+    // каждая лишняя строка имени забирает строку у дел; дела сворачиваются в «+N»
+    var cap=Math.max(0,3-Math.max(0,names.length-1)), shown=list.length>cap?cap:list.length;
     html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(dc?' '+dc:'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+'>'+
-      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(tags?'<span class="mc-tag">'+names.map(function(o,k){
-        return (k?', ':'')+'<span class="'+o.c+'">'+esc(o.n)+'</span>'; }).join('')+'</span>':'')+'</span>'+
-      list.slice(0,3).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
-      (list.length>3?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-3}))+'</span>':'')+
+      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(names.length?'<span class="mc-tag '+names[0].c+'">'+esc(names[0].n)+'</span>':'')+'</span>'+
+      names.slice(1).map(function(o){ return '<span class="mc-tag mc-nm '+o.c+'">'+esc(o.n)+'</span>'; }).join('')+
+      list.slice(0,shown).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
+      (list.length>shown?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-shown}))+'</span>':'')+
     '</button>';
   }
   $('#mcTitle').textContent=monthLabel(MC.month);
@@ -2075,20 +2109,29 @@ function sxList(kind){
   }
   function rowHTML(x){
     var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(x.yearly?sxDate(spNext(x,t0))+' · '+tr('Каждый год'):sxDate(x.date));
-    return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(isD?'':' style="color:var('+(x.red?'--sun':'--spc')+')"')+'>'+esc(x.name)+'</span>'+
+    return '<div class="row" data-id="'+esc(x.id)+'">'+(isD?'':'<i class="sx-dot'+(isDue(x)?' due':'')+'"></i>')+
+      '<span class="lbl"'+(isD?'':' style="color:var('+(isDue(x)?'--due':(x.red?'--sun':'--spc'))+')"')+'>'+esc(x.name)+'</span>'+
       '<span class="sx-meta">'+esc(meta)+'</span>'+
       (isD?'<label class="sw sx-show" title="'+esc(tr('Показывать на странице дня'))+'"><input type="checkbox" aria-label="'+esc(tr('Показывать на странице дня'))+'"'+(x.show!==false?' checked':'')+'><i></i></label>':'')+
       '</div>';
   }
-  var body=items.length?'<div class="card sx-list">'+items.map(rowHTML).join('')+'</div>':
+  // особые дни и дедлайны — отдельными группами (у D-day одна группа без заголовка)
+  function groups(arr,cls){
+    if(isD) return '<div class="card sx-list'+cls+'">'+arr.map(rowHTML).join('')+'</div>';
+    return [['sp',tr('Особые дни')],['due',tr('Дедлайны')]].map(function(g){
+      var a=arr.filter(function(x){ return (isDue(x)?'due':'sp')===g[0]; });
+      return a.length?'<div class="sx-gh">'+esc(g[1])+'</div><div class="card sx-list'+cls+'">'+a.map(rowHTML).join('')+'</div>':'';
+    }).join('');
+  }
+  var body=items.length?groups(items,''):
     '<div class="sx-empty">'+tr(past.length?'Предстоящих дней нет':'Пока пусто')+'</div>';
   if(past.length){
     body+='<button class="sx-past" id="xPast" aria-expanded="'+SX_PAST+'">'+
       esc(tr(SX_PAST?'Скрыть прошедшие':'Показать прошедшие'))+' <span class="c">'+past.length+'</span></button>'+
-      (SX_PAST?'<div class="card sx-list sx-old">'+past.map(rowHTML).join('')+'</div>':'');
+      (SX_PAST?'<div class="sx-old">'+groups(past,'')+'</div>':'');
   }
   var sh=openSheet(
-    '<div class="sh-h"><button class="tb" id="xClose">'+tr('Закрыть')+'</button><div class="t">'+(isD?'D-day':tr('Особые дни'))+'</div>'+
+    '<div class="sh-h"><button class="tb" id="xClose">'+tr('Закрыть')+'</button><div class="t">'+(isD?'D-day':tr('Особые дни и дедлайны'))+'</div>'+
     '<button class="tb r strong" id="xAdd">'+tr('Добавить')+'</button></div>'+
     '<div class="sh-b">'+body+'</div>');
   $('#xClose',sh).addEventListener('click',closeSheet);
@@ -2129,28 +2172,47 @@ function bindDateField(inp,val){
   inp.addEventListener('click',function(){ if(inp.showPicker){ try{ inp.showPicker(); }catch(e){} } });
 }
 function sxEdit(kind,item){
-  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false,show:true};
+  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false,show:true,kind:'sp'};
+  var K=isDue(x)?'due':'sp';   // тип записи: особый день или дедлайн
   var sh=openSheet(
-    '<div class="sh-h"><button class="tb" id="xBack">'+tr('Отмена')+'</button><div class="t">'+(isD?'D-day':tr('Особый день'))+'</div>'+
+    '<div class="sh-h"><button class="tb" id="xBack">'+tr('Отмена')+'</button><div class="t" id="xTitle">'+(isD?'D-day':tr(K==='due'?'Дедлайн':'Особый день'))+'</div>'+
     '<button class="tb r strong" id="xSave">'+tr('Готово')+'</button></div>'+
     '<div class="sh-b"><div class="card">'+
+      (isD?'':'<div class="row sx-kind"><div class="seg" id="xKind" role="group" aria-label="'+esc(tr('Тип'))+'">'+
+        '<button data-k="sp">'+tr('Особый день')+'</button><button data-k="due">'+tr('Дедлайн')+'</button></div></div>')+
       '<div class="row"><span class="lbl">'+tr('Название')+'</span><input class="sx-in" id="xName" maxlength="40" autocomplete="off"></div>'+
       '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span>'+dateFieldHTML('xDate')+'</div>'+
       (isD?'<div class="row"><span class="lbl">'+tr('Показывать на странице дня')+'</span><label class="sw"><input type="checkbox" id="xShow"'+(x.show!==false?' checked':'')+'><i></i></label></div>':
-      '<div class="row"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
-      '<div class="row"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
+      '<div class="row sx-sp"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
+      '<div class="row sx-sp"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
     '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
   var nm=$('#xName',sh), dt=$('#xDate',sh);
   nm.value=x.name; bindDateField(dt,x.date);
-  nm.placeholder=isD?tr('Например: экзамен'):tr('Например: день рождения');
+  function setKind(k){
+    K=k;
+    $$('#xKind button',sh).forEach(function(b){ b.classList.toggle('on',b.dataset.k===K); b.setAttribute('aria-pressed',b.dataset.k===K); });
+    $$('.sx-sp',sh).forEach(function(r){ r.classList.toggle('sx-hide',K==='due'); });   // у дедлайна только дата и название
+    $('#xTitle',sh).textContent=tr(K==='due'?'Дедлайн':'Особый день');
+    nm.placeholder=tr(K==='due'?'Например: сдать отчёт':'Например: день рождения');
+  }
+  if(isD) nm.placeholder=tr('Например: экзамен');
+  else{
+    setKind(K);
+    $$('#xKind button',sh).forEach(function(b){ b.addEventListener('click',function(){ setKind(b.dataset.k); }); });
+  }
   if(isNew) setTimeout(function(){ nm.focus(); },60);
   $('#xBack',sh).addEventListener('click',function(){ sxList(kind); });
   $('#xSave',sh).addEventListener('click',function(){
     var n=nm.value.trim(), d=dt.value;
     if(!n){ toast(tr('Введите название')); nm.focus(); return; }
     if(!ISO_RE.test(d)){ toast(tr('Укажите дату')); return; }
-    var o=isD?{name:n,date:d,show:$('#xShow',sh).checked}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked};
-    if(isNew){ o.id=uid(); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
+    var o=isD?{name:n,date:d,show:$('#xShow',sh).checked}:
+      (K==='due'?{name:n,date:d,yearly:false,red:false,kind:'due'}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked,kind:'sp'});
+    if(isNew){ o.id=(!isD&&K==='due'?'due-':'')+uid(); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
+    else if(!isD&&(isDue(item)?'due':'sp')!==K){
+      // тип сменился — новая запись с новым id (старая уходит как удалённая), чтобы тип не зависел от поля kind
+      o.id=(K==='due'?'due-':'')+uid(); S.special.splice(S.special.indexOf(item),1,normalizeSpecial(o));
+    }
     else Object.keys(o).forEach(function(k){ item[k]=o[k]; });
     save(); render(); sxList(kind);
   });
@@ -2252,7 +2314,10 @@ function renderPlanner(){
   var was=plRendering; plRendering=true;
   // заголовок дня всегда обычного цвета текста; цвета выходных, праздников и особых дней — только в клетках месяца
   host.innerHTML='<div class="pl-dh"><div class="pl-date" id="plDate">'+
-    esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+ddChips(MC.sel)+'</div>'+
+    esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+
+    // имена дня тем же порядком и цветом, что в клетке месяца
+    (function(nm){ return nm.length?'<div class="pl-names">'+nm.map(function(o){ return '<span class="'+o.c+'">'+esc(o.n)+'</span>'; }).join('')+'</div>':''; })(dayNames(MC.sel))+
+    ddChips(MC.sel)+'</div>'+
     '<div class="pl">'+
     '<div class="pl-col"><div class="pl-h">'+tr('ЗАДАЧИ')+'</div><div class="pl-body" id="plTasks">'+rows+'</div></div>'+
     '<div class="pl-col pl-tt"><div class="pl-h">'+tr('РАСПИСАНИЕ')+'</div><div class="pl-body" id="plTT">'+plTTHTML(list)+'</div></div></div>';
