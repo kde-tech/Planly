@@ -12,13 +12,23 @@
    위젯 키는 이 파일에 적지 않는다. Scriptable 앱에서 이 스크립트를 한 번 실행하면
    키를 물어보고 iPhone Keychain에 저장한다. 키는 앱 설정 → 위젯에서 만든다(읽기 전용).
 
-   그림은 DrawContext로 그린다(볼록한 카드, 모눈, 색칠된 칸은 텍스트 쌓기로는 안 된다).
-   respectScreenScale로 레티나 배율에 맞춰 그려서 흐리지 않다. */
+   투명 홈 화면용 글자 위젯: 위 값 뒤에 glass를 함께 적는다
+     day glass · week glass · dday glass
+     그림 없이 글자와 테두리 칸만 쓴다. 배경을 비워 두어 아이폰의 투명·색조 모양이 그대로 보인다.
+
+   그림 위젯은 DrawContext로 그린다(볼록한 카드, 모눈, 색칠된 칸은 텍스트 쌓기로는 안 된다).
+   그림은 배경(backgroundImage)이 아니라 내용(addImage)으로 넣는다. 아이폰 홈 화면이 투명·색조 모양이면
+   배경 그림은 지워지기 때문이다. 배경색은 ListWidget의 backgroundGradient로 따로 준다.
+   respectScreenScale로 레티나 배율에 맞춰 그리고, 위젯이 그리다 멈춘 적이 있으면(메모리 한도) 2배로 고정해 그린다. */
 
 const SERVER = 'https://todoplanner.pages.dev';
 const KEY_NAME = 'planly.widgetKey';
 const CACHE_FILE = 'planly-widget-cache.json';
 const REFRESH_MIN = 15;
+const FRESH_MIN = 10;          // 위젯: 이보다 최근에 받은 응답이 있으면 네트워크 없이 그 응답으로 그린다
+const TIMEOUT_S = 8;           // 네트워크 타임아웃 (초)
+const RENDER_FLAG = 'planly-widget-rendering';   // 그리는 동안만 있는 파일: 남아 있으면 지난번에 그리다 멈춘 것
+const X2_FILE = 'planly-widget-x2';              // 있으면 respectScreenScale 대신 2배 고정으로 그린다
 const DAYS_AHEAD = 7;          // 오늘 + 7일 = 8칸 (주간 위젯), 세 위젯이 같은 응답과 캐시를 함께 쓴다
 
 /* ---------- 앱과 같은 색 (src/app.html의 진주빛 테마) ---------- */
@@ -96,6 +106,13 @@ function widgetSize(fam) {
 }
 
 /* ---------- 그리기 도구 ---------- */
+/* 가벼운 설정: 위젯 안에서는 미리 보기보다 단계 수를 더 줄인다 (위젯은 메모리 한도가 작다) */
+const Q = config.runsInWidget ? { card: 10, cell: 5, shadow: 2 } : { card: 16, cell: 8, shadow: 2 };
+/* SC: 좌표 배율. respectScreenScale을 쓰면 1, 2배 고정으로 그리면 2 */
+let SC = 1;
+const Pt = (x, y) => new Point(x * SC, y * SC);
+const Rc = (x, y, w, h) => new Rect(x * SC, y * SC, w * SC, h * SC);
+const lineW = (ctx, v) => ctx.setLineWidth(v * SC);
 function C(c) { return Array.isArray(c) ? new Color(c[0], c[1]) : new Color(c); }
 function hexMix(a, b, t) {
   const p = x => [1, 3, 5].map(i => parseInt(x.substr(i, 2), 16));
@@ -103,6 +120,7 @@ function hexMix(a, b, t) {
   return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('').toUpperCase();
 }
 function F(size, w) {
+  size *= SC;
   return w === 'b' ? Font.boldSystemFont(size) : w === 's' ? Font.semiboldSystemFont(size)
        : w === 'm' ? Font.mediumSystemFont(size) : Font.systemFont(size);
 }
@@ -134,16 +152,17 @@ function fit(s, size, maxW, w) {
   return a.length ? a.join('').replace(/\s+$/, '') + '…' : '';
 }
 
-function mk(W, H) {
+function mk(W, H, x2) {
   const ctx = new DrawContext();
-  ctx.size = new Size(W, H);
-  ctx.respectScreenScale = true;     // 레티나: 화면 배율(2x·3x)로 그린다
-  ctx.opaque = false;
+  SC = x2 ? 2 : 1;
+  ctx.respectScreenScale = !x2;      // 레티나: 화면 배율(2x·3x)로 그린다. x2면 2배 크기 캔버스에 직접 2배로 그린다
+  ctx.size = new Size(W * SC, H * SC);
+  ctx.opaque = false;                // 투명 바탕: 배경은 위젯의 backgroundGradient가 맡는다
   return ctx;
 }
 /* 모서리마다 반지름이 다른 둥근 사각형 */
 function rrPath(x, y, w, h, tl, tr, br, bl) {
-  const p = new Path(), P = (a, b) => new Point(a, b);
+  const p = new Path(), P = (a, b) => Pt(a, b);
   p.move(P(x + tl, y));
   p.addLine(P(x + w - tr, y));
   if (tr) p.addQuadCurve(P(x + w, y + tr), P(x + w, y));
@@ -161,21 +180,21 @@ function fillRR(ctx, x, y, w, h, r, color, r4) {
   r = Math.min(r, w / 2, h / 2);
   ctx.setFillColor(C(color));
   if (r4) ctx.addPath(rrPath(x, y, w, h, r4[0], r4[1], r4[2], r4[3]));
-  else { const p = new Path(); p.addRoundedRect(new Rect(x, y, w, h), r, r); ctx.addPath(p); }
+  else { const p = new Path(); p.addRoundedRect(Rc(x, y, w, h), r * SC, r * SC); ctx.addPath(p); }
   ctx.fillPath();
 }
 function strokeRR(ctx, x, y, w, h, r, color, lw) {
   r = Math.min(r, w / 2, h / 2);
-  const p = new Path(); p.addRoundedRect(new Rect(x, y, w, h), r, r);
-  ctx.setStrokeColor(C(color)); ctx.setLineWidth(lw); ctx.addPath(p); ctx.strokePath();
+  const p = new Path(); p.addRoundedRect(Rc(x, y, w, h), r * SC, r * SC);
+  ctx.setStrokeColor(C(color)); lineW(ctx, lw); ctx.addPath(p); ctx.strokePath();
 }
 function hline(ctx, x0, x1, y, color, lw) {
-  const p = new Path(); p.move(new Point(x0, y)); p.addLine(new Point(x1, y));
-  ctx.setStrokeColor(C(color)); ctx.setLineWidth(lw || 1); ctx.addPath(p); ctx.strokePath();
+  const p = new Path(); p.move(Pt(x0, y)); p.addLine(Pt(x1, y));
+  ctx.setStrokeColor(C(color)); lineW(ctx, lw || 1); ctx.addPath(p); ctx.strokePath();
 }
 function vline(ctx, x, y0, y1, color, lw) {
-  const p = new Path(); p.move(new Point(x, y0)); p.addLine(new Point(x, y1));
-  ctx.setStrokeColor(C(color)); ctx.setLineWidth(lw || 1); ctx.addPath(p); ctx.strokePath();
+  const p = new Path(); p.move(Pt(x, y0)); p.addLine(Pt(x, y1));
+  ctx.setStrokeColor(C(color)); lineW(ctx, lw || 1); ctx.addPath(p); ctx.strokePath();
 }
 /* 글자: y는 줄의 위쪽. align l | c | r */
 function text(ctx, s, x, y, w, size, color, o) {
@@ -185,7 +204,7 @@ function text(ctx, s, x, y, w, size, color, o) {
   ctx.setFont(F(size, o.w));
   ctx.setTextColor(C(color));
   if (o.align === 'c') ctx.setTextAlignedCenter(); else if (o.align === 'r') ctx.setTextAlignedRight(); else ctx.setTextAlignedLeft();
-  ctx.drawTextInRect(str, new Rect(x, y, w + 2, size * 1.25));
+  ctx.drawTextInRect(str, Rc(x, y, w + 2, size * 1.25));
   const width = Math.min(w, tw(str, size, o.w));
   if (o.strike) {
     const x0 = o.align === 'r' ? x + w - width : o.align === 'c' ? x + (w - width) / 2 : x;
@@ -195,27 +214,16 @@ function text(ctx, s, x, y, w, size, color, o) {
 }
 const textMid = (ctx, s, x, cy, w, size, color, o) => text(ctx, s, x, cy - size * 0.62, w, size, color, o);
 
-/* 배경: #CFCABC → #E0DCD2 → #F4F2EC 세로 그라데이션 (DrawContext에 그라데이션이 없어 1pt 띠로 칠한다) */
-function background(ctx, T, W, H) {
-  const st = T.bg;
-  for (let y = 0; y < H; y += 1) {
-    const t = y / Math.max(1, H - 1);
-    let i = 0; while (i < st.length - 2 && t > st[i + 1][1]) i++;
-    const a = st[i], b = st[i + 1], k = (t - a[1]) / (b[1] - a[1]);
-    ctx.setFillColor(new Color(hexMix(a[0], b[0], Math.max(0, Math.min(1, k)))));
-    ctx.fillRect(new Rect(0, y, W, 1.6));
-  }
-}
 /* 볼록한 유리 카드: 그림자 · 흰 띠 · 샴페인빛 아랫선 · 흰 테두리 · 왼쪽 위가 밝은 둥근 그라데이션 · 안쪽 빛과 그늘 */
 function convex(ctx, T, kind, x, y, w, h, r, o) {
   o = o || {};
   const S = T[kind], u = o.u || 1;
   r = Math.min(r, w / 2, h / 2);
   // 아래로 번지는 그림자
-  const sh = S.shadow, n = 5;
+  const sh = S.shadow, n = Q.shadow;
   for (let k = n; k >= 1; k--) {
-    const g = k * (kind === 'card' ? 1.6 : 1.0) * u;
-    fillRR(ctx, x - g * 0.4, y + g * 1.1, w + g * 0.8, h + g * 0.4, r + g * 0.4, [sh[0], sh[1] / (n + 1)]);
+    const g = k * (kind === 'card' ? 3.2 : 2.0) * u;     // 겹 수를 줄인 만큼 간격을 넓혀 번짐 폭은 그대로
+    fillRR(ctx, x - g * 0.4, y + g * 1.1, w + g * 0.8, h + g * 0.4, r + g * 0.4, [sh[0], sh[1] * 5 / 6 / n]);
   }
   if (o.today) {
     fillRR(ctx, x, y, w, h, r, T.todayBg);
@@ -228,7 +236,7 @@ function convex(ctx, T, kind, x, y, w, h, r, o) {
   // 안쪽 면 (테두리 1pt 안)
   const ix = x + 1, iy = y + 1, iw = w - 2, ih = h - 2, ir = Math.max(0, r - 1);
   fillRR(ctx, ix, iy, iw, ih, ir, S.c[2]);
-  const steps = kind === 'card' ? 34 : 18, fx = ix + iw * 0.18;
+  const steps = kind === 'card' ? Q.card : Q.cell, fx = ix + iw * 0.18;
   for (let s = 1; s <= steps; s++) {
     const t = 1 - s / (steps + 1);                     // 1(바깥) → 0(왼쪽 위 초점)
     const L = Math.max(ix, fx - 1.2 * t * iw), R = Math.min(ix + iw, fx + 1.2 * t * iw), B = Math.min(iy + ih, iy + 0.9 * t * ih);
@@ -246,14 +254,14 @@ function convex(ctx, T, kind, x, y, w, h, r, o) {
   strokeRR(ctx, ix + 0.9, iy + 0.9, iw - 1.8, ih - 1.8, Math.max(0, ir - 0.9), [S.hi[0], S.hi[1] * 0.55], 1.2);
 }
 function check(ctx, T, cx, cy, d, on) {
-  const r = new Rect(cx - d / 2, cy - d / 2, d, d);
+  const r = Rc(cx - d / 2, cy - d / 2, d, d);
   ctx.setFillColor(C(on ? T.chkOn : T.chkBg)); ctx.fillEllipse(r);
-  ctx.setStrokeColor(C(on ? T.chkOn : T.chkBd)); ctx.setLineWidth(Math.max(1, d / 11));
-  ctx.strokeEllipse(new Rect(cx - d / 2 + 0.6, cy - d / 2 + 0.6, d - 1.2, d - 1.2));
+  ctx.setStrokeColor(C(on ? T.chkOn : T.chkBd)); lineW(ctx, Math.max(1, d / 11));
+  ctx.strokeEllipse(Rc(cx - d / 2 + 0.6, cy - d / 2 + 0.6, d - 1.2, d - 1.2));
   if (!on) return;
   const p = new Path(), k = d / 24;
-  p.move(new Point(cx - 6 * k, cy + 0.5 * k)); p.addLine(new Point(cx - 2 * k, cy + 4.5 * k)); p.addLine(new Point(cx + 6.5 * k, cy - 4.5 * k));
-  ctx.setStrokeColor(new Color('#FFFFFF')); ctx.setLineWidth(Math.max(1.2, 2.6 * k)); ctx.addPath(p); ctx.strokePath();
+  p.move(Pt(cx - 6 * k, cy + 0.5 * k)); p.addLine(Pt(cx - 2 * k, cy + 4.5 * k)); p.addLine(Pt(cx + 6.5 * k, cy - 4.5 * k));
+  ctx.setStrokeColor(new Color('#FFFFFF')); lineW(ctx, Math.max(1.2, 2.6 * k)); ctx.addPath(p); ctx.strokePath();
 }
 /* 둥근 D-day 칩 */
 function ddChip(ctx, T, x, y, w, h, label, n, size, u) {
@@ -343,8 +351,8 @@ function drawDay(ctx, T, W, H, data, today, fam) {
     if (timed) {
       const dr = 6.5 * u;
       ctx.setFillColor(done ? new Color(T.dark ? T.plf[k] : T.plb[k], 0.45) : C(T.dark ? T.plf[k] : T.plb[k]));
-      ctx.fillEllipse(new Rect(x0 + 1, cy - dr / 2, dr, dr));
-      if (!T.dark) { ctx.setStrokeColor(C(T.line)); ctx.setLineWidth(0.8); ctx.strokeEllipse(new Rect(x0 + 1, cy - dr / 2, dr, dr)); }
+      ctx.fillEllipse(Rc(x0 + 1, cy - dr / 2, dr, dr));
+      if (!T.dark) { ctx.setStrokeColor(C(T.line)); lineW(ctx, 0.8); ctx.strokeEllipse(Rc(x0 + 1, cy - dr / 2, dr, dr)); }
     }
     let right = x1 - cd - 1;
     check(ctx, T, x1 - cd / 2 - 0.5, cy, cd, done);
@@ -542,14 +550,208 @@ function drawMessage(ctx, T, W, H, title, msg) {
   convex(ctx, T, 'card', pad, pad, W - pad * 2, H - pad * 2, 22 * u, { u });
   text(ctx, title, pad + 14 * u, pad + 13 * u, W - pad * 2 - 28 * u, 12 * u, T.text, { w: 's' });
   ctx.setFont(F(11 * u)); ctx.setTextColor(C(T.text2)); ctx.setTextAlignedLeft();
-  ctx.drawTextInRect(msg, new Rect(pad + 14 * u, pad + 33 * u, W - pad * 2 - 28 * u, H - pad * 2 - 40 * u));
+  ctx.drawTextInRect(msg, Rc(pad + 14 * u, pad + 33 * u, W - pad * 2 - 28 * u, H - pad * 2 - 40 * u));
 }
 
-/* ---------- 서버에서 읽기, 실패하면 마지막으로 받아 둔 내용 ---------- */
-function cachePath() {
-  const fm = FileManager.local();
-  return fm.joinPath(fm.documentsDirectory(), CACHE_FILE);
+/* ================= 글자 위젯 (투명 홈 화면용, Parameter에 glass) =================
+   그림(DrawContext · addImage · backgroundImage)을 전혀 쓰지 않고 addText · addStack만 쓴다.
+   배경은 지정하지 않아서 아이폰의 투명 유리 질감이 그대로 보인다.
+   투명·색조 모양에서는 색이 한 가지로 합쳐지므로 색이 아니라 굵기 · 크기 · 투명도 · 기호로 구분한다.
+   모든 줄은 둥근 테두리 칸(addStack + borderWidth)이다. */
+const GPAD = 10, GGAP = 4;
+let G = null;
+function glassStyle() {
+  if (!G) G = {
+    ink: Color.dynamic(new Color('#1C1C1E'), new Color('#FFFFFF')),
+    // 테두리: 다크·투명·색조 모양에서는 흰색 0.6. 기본(밝은) 모양의 흰 바탕에서는 흰 테두리가 안 보이므로 회색 0.6
+    // (색조 모양에서는 색이 테마 색으로 바뀌고 투명도 0.6만 남아서 어느 쪽이든 같은 굵기로 보인다)
+    border: Color.dynamic(new Color('#8E8E93', 0.6), new Color('#FFFFFF', 0.6))
+  };
+  return G;
 }
+function gFont(size, w) {
+  return w === 'b' ? Font.boldSystemFont(size) : w === 's' ? Font.semiboldSystemFont(size)
+       : w === 'm' ? Font.mediumSystemFont(size) : Font.systemFont(size);
+}
+/* 글자 하나: 늘 한 줄, 넘치면 줄여서 맞춘다. dim = 흐린 글자(완료) */
+function gText(st, s, size, o) {
+  o = o || {};
+  const t = st.addText(String(s));
+  t.font = gFont(size, o.w);
+  t.textColor = glassStyle().ink;
+  t.textOpacity = o.dim ? 0.42 : (o.op || 1);
+  t.lineLimit = 1;
+  t.minimumScaleFactor = o.min || 0.5;
+  return t;
+}
+/* 테두리 칸 하나 */
+function gBox(parent, o) {
+  o = o || {};
+  const b = parent.addStack();
+  b.borderWidth = o.bold ? 2 : 1;
+  b.borderColor = glassStyle().border;
+  b.cornerRadius = 10;
+  const px = o.px != null ? o.px : 8;
+  b.setPadding(4, px, 4, px);
+  if (o.size) b.size = o.size;
+  if (o.vertical) { b.layoutVertically(); b.centerAlignContent(); b.spacing = 1; }
+  else { b.layoutHorizontally(); b.centerAlignContent(); }
+  return b;
+}
+function glassBase() {
+  const w = new ListWidget();          // 배경(backgroundColor · backgroundGradient · backgroundImage)은 일부러 비워 둔다
+  w.setPadding(GPAD, GPAD, GPAD, GPAD);
+  w.spacing = GGAP;
+  return w;
+}
+function glassMessage(w, title, msg) {
+  const b = gBox(w, {});
+  gText(b, title, 13, { w: 'b' });
+  b.addSpacer();
+  const m = gBox(w, {});
+  const t = m.addText(msg);
+  t.font = Font.systemFont(11); t.textColor = glassStyle().ink; t.textOpacity = 0.8; t.minimumScaleFactor = 0.6;
+  m.addSpacer();
+  w.addSpacer();
+}
+const byTime = list => list.map((t, i) => ({ t, i })).sort((a, b) =>
+  ((a.t.s != null) !== (b.t.s != null) ? (a.t.s != null ? -1 : 1) : ((a.t.s || 0) - (b.t.s || 0))) || (a.i - b.i)).map(o => o.t);
+
+/* day glass: 날짜 줄 · D-day 줄 · 오늘 할 일(시간순). 남는 줄은 빈 테두리 칸으로 채워 위젯 높이를 꽉 채운다 */
+function glassDay(w, fam, data, today) {
+  const sz = widgetSize(fam), small = fam === 'small', wide = fam === 'large' || fam === 'extraLarge';
+  const fs = small ? 11.5 : 12.5;
+  const inner = sz.h - GPAD * 2 - 2, rowMin = fs * 1.25 + 8 + 3;
+  const N = Math.max(3, Math.floor((inner + GGAP) / (rowMin + GGAP))), rowH = (inner - GGAP * (N - 1)) / N;
+  const rowSize = new Size(0, rowH);
+  const day = dayOf(data, today), dt = fromISO(today);
+  let used = 0;
+
+  // 날짜 줄: 날짜 · 요일, 오른쪽에 특별한 날 · 공휴일 · 마감일 이름
+  const head = gBox(w, { size: rowSize }); used++;
+  gText(head, (dt.getMonth() + 1) + '월 ' + dt.getDate() + '일 ' + WD[dt.getDay()] + (small ? '' : '요일'), fs + 1, { w: 'b', min: 0.7 });
+  const names = (day.names || []).map(o => o.n).filter(Boolean);
+  if (names.length) { head.addSpacer(8); gText(head, names.join(' · '), fs - 2, { w: 'm', op: 0.75 }); }
+  head.addSpacer();
+
+  // D-day 줄: 가장 가까운 한두 개 (큰 크기는 한 줄에 하나씩, 중간 크기는 한 줄에 둘)
+  const dd = sortedDdays(data, today);
+  if (dd.length) {
+    const ddItem = (row, x) => { gText(row, x.n, fs, { w: 'm' }); row.addSpacer(5); gText(row, ddLabel(x.d), fs, { w: 'b', min: 0.8 }); };
+    if (wide) {
+      dd.slice(0, 2).forEach(x => { const r = gBox(w, { size: rowSize }); used++; gText(r, x.n, fs, { w: 'm' }); r.addSpacer(); gText(r, ddLabel(x.d), fs, { w: 'b', min: 0.8 }); });
+    } else {
+      const r = gBox(w, { size: rowSize }); used++;
+      ddItem(r, dd[0]);
+      if (!small && dd[1]) { r.addSpacer(12); ddItem(r, dd[1]); }
+      r.addSpacer();
+    }
+  }
+
+  // 할 일: ○ 남은 일(진한 글자) · ✓ 완료(흐린 글자), 시간 있는 일은 "10:00 수학 문제"
+  const tasks = byTime(day.tasks || []), room = Math.max(1, N - used);
+  const show = tasks.length > room ? tasks.slice(0, room - 1) : tasks;
+  for (let i = 0; i < room; i++) {
+    const r = gBox(w, { size: rowSize }), t = show[i];
+    if (t) {
+      const done = !!t.x, wt = done ? 'r' : 's';
+      gText(r, done ? '✓' : '○', fs, { w: done ? 'r' : 'b', dim: done, min: 1 });
+      r.addSpacer(6);
+      if (t.s != null) { gText(r, clock(t.s), fs, { w: wt, dim: done, min: 0.8 }); r.addSpacer(6); }
+      gText(r, t.t || '제목 없음', fs, { w: wt, dim: done });
+    } else if (i === room - 1 && tasks.length > room) {
+      gText(r, '+' + (tasks.length - show.length) + '개', fs, { w: 'm', op: 0.75 });
+    } else if (i === 0 && !tasks.length) {
+      gText(r, '오늘 할 일이 없어요', fs, { op: 0.6 });
+    } else {
+      gText(r, ' ', fs);                 // 빈 칸: 테두리만
+    }
+    r.addSpacer();
+  }
+}
+
+/* week glass: 오늘부터 8일. 중간 크기는 8칸 한 줄, 작은·큰 크기는 4칸씩 두 줄. 오늘 칸은 테두리 2 */
+function glassWeek(w, fam, data, today) {
+  const sz = widgetSize(fam), two = fam === 'small' || fam === 'large';
+  const cols = two ? 4 : 8, rows = two ? 2 : 1;
+  const iw = sz.w - GPAD * 2 - 2, ih = sz.h - GPAD * 2 - 2;
+  const cw = (iw - GGAP * (cols - 1)) / cols, chh = (ih - GGAP * (rows - 1)) / rows;
+  const k = Math.max(0.75, Math.min(1.4, cw / 40));
+  for (let r = 0; r < rows; r++) {
+    const line = w.addStack();
+    line.layoutHorizontally();
+    line.spacing = GGAP;
+    for (let c = 0; c < cols; c++) {
+      const iso = addDays(today, r * cols + c), d = fromISO(iso), day = dayOf(data, iso), isToday = iso === today;
+      const box = gBox(line, { size: new Size(cw, chh), vertical: true, bold: isToday, px: 3 });
+      gText(box, WD[d.getDay()], 11 * k, { w: isToday ? 'b' : 'm', op: isToday ? 1 : 0.75 });
+      gText(box, String(d.getDate()), 17 * k, { w: isToday ? 'b' : 's' });
+      const names = (day.names || []).map(o => o.n).filter(Boolean);
+      gText(box, names.length ? names.join(' · ') : ' ', 9 * k, { w: 'm', op: 0.85 });
+      box.addSpacer();
+      const tasks = day.tasks || [], left = tasks.filter(t => !t.x).length;
+      if (left) gText(box, '○' + left, 11 * k, { w: 'b' });
+      else gText(box, tasks.length ? '✓' : ' ', 11 * k, { dim: true });
+    }
+  }
+}
+
+/* dday glass: 가까운 순서. 가장 가까운 것은 크게, 테두리 2 */
+function glassDday(w, fam, data, today) {
+  const sz = widgetSize(fam), list = sortedDdays(data, today);
+  if (!list.length) { glassMessage(w, 'D-day', '표시할 D-day가 없어요'); return; }
+  const small = fam === 'small', fs = small ? 12 : 13, big = small ? 22 : 26;
+  const inner = sz.h - GPAD * 2 - 2, heroH = Math.round(big * 1.25 + 12), rowH = Math.round(fs * 1.25 + 11);
+  const n = Math.max(0, Math.floor((inner - heroH) / (rowH + GGAP)));
+  const h0 = list[0], d0 = fromISO(h0.date);
+  const hero = gBox(w, { size: new Size(0, heroH), bold: true, px: 10 });
+  const v = hero.addStack(); v.layoutVertically();
+  gText(v, h0.n, fs + 1, { w: 's' });
+  gText(v, (d0.getMonth() + 1) + '월 ' + d0.getDate() + '일 ' + WD[d0.getDay()], fs - 3, { op: 0.7 });
+  hero.addSpacer(6);
+  gText(hero, ddLabel(h0.d), big, { w: 'b', min: 0.6 });
+  list.slice(1, 1 + n).forEach(x => {
+    const r = gBox(w, { size: new Size(0, rowH) });
+    gText(r, x.n, fs, { w: 'm' });
+    r.addSpacer(6);
+    gText(r, ddLabel(x.d), fs, { w: 'b', min: 0.8 });
+  });
+  w.addSpacer();
+}
+
+function makeGlass(kind, fam, r, today) {
+  const w = glassBase();
+  if (!r.data) glassMessage(w, r.title, r.msg);
+  else if (kind === 'week') glassWeek(w, fam, r.data, today);
+  else if (kind === 'dday') glassDday(w, fam, r.data, today);
+  else glassDay(w, fam, r.data, today);
+  return w;
+}
+
+/* ---------- 오류가 나면 빈 화면 대신 오류 문구 (그림 없이 글자만) ---------- */
+function errorWidget(e) {
+  const w = new ListWidget();
+  w.setPadding(10, 10, 10, 10);
+  const msg = (e && e.message ? e.message : String(e)) + (e && e.line ? ' (줄 ' + e.line + ')' : '');
+  const a = w.addText('위젯 오류');
+  a.font = Font.boldSystemFont(11);
+  w.addSpacer(3);
+  const b = w.addText(msg);
+  b.font = Font.systemFont(9);
+  b.minimumScaleFactor = 0.6;
+  try { a.textColor = b.textColor = Color.dynamic(new Color('#1C1C1E'), new Color('#FFFFFF')); b.textOpacity = 0.8; } catch (x) {}
+  w.addSpacer();
+  w.url = SERVER + '/';
+  w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60 * 1000);
+  return w;
+}
+
+/* ---------- 서버에서 읽기. 위젯은 최근 응답(캐시)을 먼저 쓰고, 실패하면 마지막으로 받아 둔 내용 ---------- */
+function docPath(name) {
+  const fm = FileManager.local();
+  return fm.joinPath(fm.documentsDirectory(), name);
+}
+const cachePath = () => docPath(CACHE_FILE);
 function readCache() {
   try { const fm = FileManager.local(), p = cachePath(); return fm.fileExists(p) ? JSON.parse(fm.readString(p)) : null; }
   catch (e) { return null; }
@@ -560,12 +762,12 @@ async function load(key, today) {
   try {
     const req = new Request(url);
     req.headers = { Authorization: 'Bearer ' + key, Accept: 'application/json' };
-    req.timeoutInterval = 12;
+    req.timeoutInterval = TIMEOUT_S;
     const body = await req.loadString();
     status = (req.response && req.response.statusCode) || 0;
     if (status === 200) {
       const data = JSON.parse(body);
-      try { FileManager.local().writeString(cachePath(), JSON.stringify({ at: Date.now(), data })); } catch (e) {}
+      try { FileManager.local().writeString(cachePath(), JSON.stringify({ at: Date.now(), from: today, data })); } catch (e) {}
       return { data };
     }
   } catch (e) { status = status || -1; }
@@ -577,30 +779,73 @@ async function load(key, today) {
   if (c && c.data) return { data: c.data, stale: true };
   return { title: '불러오지 못했어요', msg: '인터넷 연결을 확인해 주세요. 15분쯤 뒤에 다시 시도해요.' };
 }
-
-function parseKind(p) {
-  const k = String(p || '').trim().toLowerCase();
-  return k === 'week' || k === 'dday' ? k : 'day';
+async function getData(today) {
+  const key = Keychain.contains(KEY_NAME) ? Keychain.get(KEY_NAME) : '';
+  if (!key) return { title: '위젯 키가 필요해요', msg: 'Scriptable 앱에서 이 스크립트를 한 번 실행하고, 앱 설정 → 위젯에서 만든 키를 붙여 넣어 주세요.' };
+  if (config.runsInWidget) {
+    // 캐시 먼저: 오늘 날짜로 최근에 받은 응답이 있으면 네트워크 없이 바로 그린다
+    const c = readCache();
+    if (c && c.data && c.from === today && Date.now() - (c.at || 0) < FRESH_MIN * 60 * 1000) return { data: c.data };
+  }
+  return await load(key, today);
 }
-function render(kind, fam, data, today, dark, msg) {
-  const T = dark ? DARK : LIGHT, sz = widgetSize(fam), ctx = mk(sz.w, sz.h);
-  background(ctx, T, sz.w, sz.h);
+
+function parseParam(p) {
+  const words = String(p || '').trim().toLowerCase().split(/[\s,]+/);
+  const kind = words.includes('week') ? 'week' : words.includes('dday') ? 'dday' : 'day';
+  return { kind, glass: words.includes('glass') };
+}
+function render(kind, fam, data, today, dark, msg, x2) {
+  const T = dark ? DARK : LIGHT, sz = widgetSize(fam), ctx = mk(sz.w, sz.h, x2);
   if (!data) drawMessage(ctx, T, sz.w, sz.h, msg.title, msg.msg);
   else if (kind === 'week') drawWeek(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'dday') drawDday(ctx, T, sz.w, sz.h, data, today, fam);
   else drawDay(ctx, T, sz.w, sz.h, data, today, fam);
   return ctx.getImage();
 }
-async function makeWidget(kind, fam) {
+/* 위젯에서 그리기: 화면 배율로 그리다 메모리 한도로 멈추면 다음 실행부터 2배 고정으로 그린다.
+   (메모리 초과는 catch로 잡히지 않아서, 그리는 동안 표시 파일을 두고 다음 실행에서 남아 있는지 본다) */
+function renderSafe(kind, fam, data, today, dark, msg) {
+  if (!config.runsInWidget) return render(kind, fam, data, today, dark, msg, false);
+  const fm = FileManager.local(), flag = docPath(RENDER_FLAG), x2f = docPath(X2_FILE);
+  const mark = () => { try { fm.writeString(x2f, '2'); } catch (e) {} };
+  const unflag = () => { try { if (fm.fileExists(flag)) fm.remove(flag); } catch (e) {} };
+  let x2 = fm.fileExists(x2f);
+  if (!x2 && fm.fileExists(flag)) { x2 = true; mark(); }
+  try { fm.writeString(flag, String(Date.now())); } catch (e) {}
+  let img;
+  try { img = render(kind, fam, data, today, dark, msg, x2); }
+  catch (e) {
+    if (x2) { unflag(); throw e; }
+    img = render(kind, fam, data, today, dark, msg, true);
+    mark();
+  }
+  unflag();
+  return img;
+}
+async function makeWidget(kind, fam, glass) {
   const today = isoOf(new Date());
-  const key = Keychain.contains(KEY_NAME) ? Keychain.get(KEY_NAME) : '';
-  let r;
-  if (!key) r = { title: '위젯 키가 필요해요', msg: 'Scriptable 앱에서 이 스크립트를 한 번 실행하고, 앱 설정 → 위젯에서 만든 키를 붙여 넣어 주세요.' };
-  else r = await load(key, today);
-  const w = new ListWidget();
-  w.setPadding(0, 0, 0, 0);
-  w.backgroundImage = render(kind, fam, r.data || null, today, Device.isUsingDarkAppearance(), r);
-  w.addSpacer();
+  const r = await getData(today);
+  let w;
+  if (glass) w = makeGlass(kind, fam, r, today);
+  else {
+    const dark = Device.isUsingDarkAppearance(), T = dark ? DARK : LIGHT, sz = widgetSize(fam);
+    w = new ListWidget();
+    w.setPadding(0, 0, 0, 0);
+    // 배경색은 따로: 기본 모양에서는 이 그라데이션이 보이고, 투명·색조 모양에서는 아이폰이 지운다
+    w.backgroundColor = new Color(T.bg[1][0]);
+    const g = new LinearGradient();
+    g.colors = T.bg.map(s => new Color(s[0]));
+    g.locations = T.bg.map(s => s[1]);
+    g.startPoint = new Point(0, 0);
+    g.endPoint = new Point(0, 1);
+    w.backgroundGradient = g;
+    // 그림은 투명 바탕에 그려서 내용으로 넣는다 (여백 0, 위젯 크기에 꽉 차게)
+    const wi = w.addImage(renderSafe(kind, fam, r.data || null, today, dark, r));
+    wi.resizable = true;
+    wi.imageSize = new Size(sz.w, sz.h);
+    wi.applyFillingContentMode();
+  }
   w.url = SERVER + '/';
   w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60 * 1000);
   return w;
@@ -627,7 +872,9 @@ async function askKey() {
 async function appMenu() {
   if (!Keychain.contains(KEY_NAME) && !(await askKey())) return;
   const items = [['하루 (큰 크기)', 'day', 'large'], ['주간 (중간 크기)', 'week', 'medium'], ['주간 (큰 크기)', 'week', 'large'],
-                 ['D-day (작은 크기)', 'dday', 'small'], ['D-day (중간 크기)', 'dday', 'medium']];
+                 ['D-day (작은 크기)', 'dday', 'small'], ['D-day (중간 크기)', 'dday', 'medium'],
+                 ['글자 하루 · day glass (큰 크기)', 'day', 'large', true], ['글자 주간 · week glass (중간 크기)', 'week', 'medium', true],
+                 ['글자 D-day · dday glass (작은 크기)', 'dday', 'small', true]];
   const a = new Alert();
   a.title = 'to do planner 위젯';
   a.message = '위젯 키가 저장돼 있어요. 미리 보기를 고르거나 키를 바꿀 수 있어요.';
@@ -638,17 +885,26 @@ async function appMenu() {
   const i = await a.presentSheet();
   if (i < 0) return;
   if (i < items.length) {
-    const w = await makeWidget(items[i][1], items[i][2]);
+    const w = await makeWidget(items[i][1], items[i][2], !!items[i][3]);
     if (items[i][2] === 'small') await w.presentSmall(); else if (items[i][2] === 'medium') await w.presentMedium(); else await w.presentLarge();
   } else if (i === items.length) await askKey();
-  else if (i === items.length + 1) { Keychain.remove(KEY_NAME); try { FileManager.local().remove(cachePath()); } catch (e) {} }
+  else if (i === items.length + 1) {
+    Keychain.remove(KEY_NAME);
+    const fm = FileManager.local();
+    [CACHE_FILE, RENDER_FLAG, X2_FILE].forEach(n => { try { if (fm.fileExists(docPath(n))) fm.remove(docPath(n)); } catch (e) {} });
+  }
 }
 
 async function main() {
+  const p = parseParam(args.widgetParameter);
   if (config.runsInWidget) {
-    Script.setWidget(await makeWidget(parseKind(args.widgetParameter), config.widgetFamily || 'large'));
+    let w;
+    try { w = await makeWidget(p.kind, config.widgetFamily || 'large', p.glass); }
+    catch (e) { w = errorWidget(e); }
+    Script.setWidget(w);
   } else {
-    await appMenu();
+    try { await appMenu(); }
+    catch (e) { console.error(e); await errorWidget(e).presentMedium(); }
   }
   Script.complete();
 }
