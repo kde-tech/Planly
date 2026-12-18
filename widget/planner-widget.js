@@ -27,6 +27,10 @@
      debug       위젯 맨 위에 widgetFamily 값 · 화면 크기 · 계산한 위젯 크기를 작은 글자로
      tall        크기 값과 상관없이 세로로 긴 크기 배치로
      345x555     위젯 크기를 직접 정한다 (포인트, 폭x높이)
+     noupdate    자동 업데이트를 하지 않는다
+
+   자동 업데이트: 위젯이 하루 한 번 GitHub의 최신 파일과 비교해서, 새 버전이면 이 스크립트를 덮어쓴다
+   (끝까지 받았는지 · 문법 오류가 없는지 확인한 뒤에만). Scriptable 앱 메뉴의 "지금 업데이트 확인"으로 바로 할 수도 있다.
 
    glass와 lock은 그림(DrawContext · addImage · backgroundImage) 없이 addStack · addText만 쓴다.
    배경을 비워 두어 아이폰의 투명·색조 모양이 그대로 보이고, 색 대신 굵기 · 크기 · 투명도 · 기호로 구분한다.
@@ -1532,7 +1536,7 @@ function parseParam(p) {
   const named = ['lock', 'main', 'week', 'dday', 'day'].find(k => words.includes(k));
   const kind = named || 'main';                                          // 종류를 안 적으면 main glass (debug만 적어도)
   return { kind, glass: kind === 'lock' || words.includes('glass') || !named,
-           debug: words.includes('debug'), tall: words.includes('tall'), size: size ? [+size[1], +size[2]] : null };
+           debug: words.includes('debug'), tall: words.includes('tall'), noupdate: words.includes('noupdate'), size: size ? [+size[1], +size[2]] : null };
 }
 function render(kind, fam, data, today, dark, msg, x2) {
   const T = dark ? DARK : LIGHT, sz = widgetSize(fam), ctx = mk(sz.w, sz.h, x2);
@@ -1633,6 +1637,7 @@ async function appMenu() {
   a.title = 'to do planner 위젯';
   a.message = '위젯 키가 저장돼 있어요. 미리 보기를 고르거나 키를 바꿀 수 있어요.';
   items.forEach(i => a.addAction('미리 보기: ' + i[0]));
+  a.addAction('지금 업데이트 확인');
   a.addAction('위젯 키 바꾸기');
   a.addDestructiveAction('위젯 키 지우기');
   a.addCancelAction('닫기');
@@ -1651,11 +1656,50 @@ async function appMenu() {
     const pv = { small: 'presentSmall', medium: 'presentMedium', large: 'presentLarge', accessoryRectangular: 'presentAccessoryRectangular',
                  accessoryCircular: 'presentAccessoryCircular', accessoryInline: 'presentAccessoryInline' }[it[2]];
     await (typeof w[pv] === 'function' ? w[pv]() : w.presentSmall());   // 잠금 화면 미리 보기가 없는 Scriptable이면 작은 크기로
-  } else if (i === items.length) await askKey();
-  else if (i === items.length + 1) {
+  } else if (i === items.length) {
+    let r;
+    try { r = await autoUpdate(true); } catch (e) { r = { state: 'fail', msg: e.message }; }
+    const m = new Alert();
+    m.title = r.state === 'updated' ? '업데이트했어요' : r.state === 'same' ? '최신 버전이에요' : '업데이트하지 못했어요';
+    m.message = r.state === 'updated' ? r.lines + '줄짜리 새 버전을 저장했어요. 스크립트를 닫았다가 다시 열면 새 버전이에요.'
+              : r.state === 'same' ? 'GitHub의 파일과 같아요.' : (r.msg || '') + '\n지금 버전은 그대로예요.';
+    m.addAction('확인');
+    await m.presentAlert();
+  }
+  else if (i === items.length + 1) await askKey();
+  else if (i === items.length + 2) {
     Keychain.remove(KEY_NAME);
     removeFiles([CACHE_FILE, MAIN_CACHE_FILE, RENDER_FLAG, X2_FILE, LITE_FILE]);
   }
+}
+
+/* ---------- 자동 업데이트: 하루 한 번 GitHub의 최신 파일과 비교해서 다르면 이 스크립트를 덮어쓴다 ----------
+   받은 파일이 끝까지 왔는지(마지막 줄), 문법 오류가 없는지(실행하지 않고 읽어 보기만) 확인한 뒤에만 덮어쓴다.
+   실패하면 지금 버전을 그대로 쓰고, 덮어쓴 새 버전은 다음 새로 고침부터 쓰인다. Parameter에 noupdate면 하지 않는다 */
+const UPDATE_URL = 'https://raw.githubusercontent.com/kde-tech/Planly/main/widget/planner-widget.js';
+const UPDATE_FILE = 'planly-widget-update.json';   // 마지막으로 확인한 시각
+const UPDATE_EVERY_H = 24;
+async function autoUpdate(force) {
+  const fm0 = FileManager.local(), stamp = docPath(UPDATE_FILE);
+  if (!force) {
+    try { const s = fm0.fileExists(stamp) ? JSON.parse(fm0.readString(stamp)) : null;
+          if (s && Date.now() - s.at < UPDATE_EVERY_H * 3600 * 1000) return { state: 'skip' }; } catch (e) {}
+  }
+  try { fm0.writeString(stamp, JSON.stringify({ at: Date.now() })); } catch (e) {}   // 실패해도 하루에 한 번만 시도
+  const req = new Request(UPDATE_URL + '?t=' + Date.now());
+  req.timeoutInterval = TIMEOUT_S;
+  const code = await req.loadString();
+  if ((req.response && req.response.statusCode) !== 200) return { state: 'fail', msg: '받지 못했어요 (' + ((req.response && req.response.statusCode) || '연결 안 됨') + ')' };
+  if (code.length < 50000 || !/await main\(\);\s*$/.test(code)) return { state: 'fail', msg: '파일을 끝까지 받지 못했어요' };
+  try { new (Object.getPrototypeOf(async function () {}).constructor)(code); }        // 읽어 보기만 한다 (실행하지 않음)
+  catch (e) { return { state: 'fail', msg: '새 파일에 문법 오류가 있어요: ' + e.message }; }
+  const path = module.filename;
+  let fm = FileManager.iCloud(), mine = null;
+  try { mine = fm.readString(path); } catch (e) {}
+  if (mine == null) { fm = FileManager.local(); try { mine = fm.readString(path); } catch (e) {} }
+  if (mine === code) return { state: 'same' };
+  fm.writeString(path, code);
+  return { state: 'updated', lines: code.split('\n').length };
 }
 
 async function main() {
@@ -1671,6 +1715,7 @@ async function main() {
       w = await makeWidget(lock ? 'lock' : p.kind, fam, lock || p.glass, raw);
     }
     catch (e) { w = errorWidget(e, raw); }
+    if (!p.noupdate) { try { await autoUpdate(false); } catch (e) {} }       // 위젯은 이미 다 만들었다: 업데이트가 실패해도 그대로 보여 준다
     Script.setWidget(w);
   } else {
     try { await appMenu(); }
