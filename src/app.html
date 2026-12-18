@@ -154,8 +154,8 @@ button{background:none;border:0;padding:0;cursor:pointer}
 /* ---- вкладка «Календарь»: месяц сверху, список выбранного дня снизу ---- */
 .mc-body{padding-top:2px}
 .mc-wd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));font-size:11px;color:var(--text-3);text-align:center;padding:2px 0 5px}
-.mc-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;padding:2px 1px 6px}
-.mc-c{min-width:0;min-height:66px;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:3px;text-align:left;
+.mc-grid{--g:5px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--g);padding:2px 1px 6px}
+.mc-c{--cp:3px;min-width:0;min-height:66px;display:flex;flex-direction:column;align-items:stretch;gap:1px;padding:3px var(--cp);text-align:left;
   background:var(--glass-sm);border:1px solid var(--hi);border-radius:15px;box-shadow:var(--glass-sm-sh);overflow:hidden;cursor:pointer;
   -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .mc-c .n{font-size:12px;font-weight:600;line-height:15px;padding-left:3px;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -168,20 +168,20 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .mc-c .ev.x{text-decoration:line-through;color:var(--text-done)}
 .mc-c .mc-more{font-size:10px;line-height:13px;color:var(--text-2);padding-left:3px;white-space:nowrap}
 @media(min-width:600px){
-  .mc-c{min-height:92px;padding:6px;gap:2px}
-  .mc-grid{gap:8px}
+  .mc-c{--cp:6px;min-height:92px;padding:6px var(--cp);gap:2px}
+  .mc-grid{--g:8px}
   .mc-c .n{font-size:13px}
   .mc-c .ev,.mc-c .mc-more{font-size:11.5px;line-height:15px}
 }
 /* ---- «страница дня»: две карточки TASKS | TIME TABLE в духе стандартных приложений iOS ---- */
 :root{--pl-grid:rgba(140,124,96,.014);--pl-line:rgba(160,146,120,.13);--pl-cell:rgba(160,146,120,.05);--pl-ink:var(--text-2);
-  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#436DAD;--sun:#B44A38;--spc:#44825A;--due:#B8742A}
+  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#436DAD;--sun:#B44A38;--spc:#44825A;--due:#B8742A;--band:#D4DCD0;--band-red:#E9D6CE}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){--pl-grid:rgba(255,255,255,.010);--pl-line:rgba(160,146,120,.12);--pl-cell:rgba(160,146,120,.05);
-    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C}
+    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C;--band:#3B493A;--band-red:#533B33}
 }
 :root[data-theme="dark"]{--pl-grid:rgba(255,255,255,.010);--pl-line:rgba(160,146,120,.12);--pl-cell:rgba(160,146,120,.05);
-    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C}
+    --pl-ink:var(--text-2);--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#7FA2DA;--sun:#E07A66;--spc:#74B98A;--due:#E0A45C;--band:#3B493A;--band-red:#533B33}
 /* выходные: суббота синим, воскресенье красным (и в шапке дней недели) */
 .mc-wd .sat,.mc-c.sat .n,.mc-c.sat.today .n{color:var(--sat)}
 .mc-wd .sun,.mc-c.sun .n,.mc-c.sun.today .n{color:var(--sun)}
@@ -200,7 +200,21 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .mc-tag.due{color:var(--due)}
 /* узкий телефон (клетка ~44px): имя, которое не влезает в строку, переносится на вторую строку,
    а не обрезается; многоточие — только после двух строк. Неделя при этом становится выше. */
-@media (max-width:420px){ .mc-c{padding:3px 2px} .mc-nm{padding-left:2px}
+/* период: лента на строке имени; середина — от края до края клетки (и через щель между клетками),
+   скруглены только начало и конец. Все ленты недели стоят на одних и тех же строках (дорожки). */
+.mc-c.mc-hasband{overflow:visible}
+.mc-band{flex:none;display:block;height:13px;line-height:13px;margin:1px calc(-1 * (var(--cp) + 1px + var(--g) / 2)) 0;
+  background:var(--band);color:var(--spc);font-size:9.5px;font-weight:600;letter-spacing:-.3px;white-space:nowrap}
+.mc-band.red{background:var(--band-red);color:var(--sun)}
+.mc-band.nil{background:transparent}
+.mc-band.s{margin-left:0;border-radius:7px 0 0 7px}
+.mc-band.e{margin-right:0;border-radius:0 7px 7px 0}
+.mc-band.s.e{border-radius:7px}
+.mc-bl{display:block;padding-left:calc(var(--cp) + var(--g) / 2 + 3px);overflow:hidden;text-overflow:ellipsis;
+  width:calc(var(--n) * 100% + (var(--n) - 1) * (var(--cp) + 1px + var(--g) / 2) - 4px)}
+.mc-band.s .mc-bl{padding-left:4px}
+@media (min-width:700px){ .mc-band{height:15px;line-height:15px;font-size:11px;letter-spacing:0} }
+@media (max-width:420px){ .mc-c{--cp:2px} .mc-nm{padding-left:2px}
   .mc-top{flex-wrap:wrap;column-gap:3px}
   .mc-top .mc-tag{flex:1 1 auto;min-width:auto}   /* не влезает рядом с числом — переходит под него, слово не рвётся */
   .mc-tag{white-space:normal;word-break:keep-all;overflow-wrap:break-word;line-height:12px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding-top:1.5px}
@@ -883,11 +897,16 @@ function stampChanges(){
 var ISO_RE=/^\d{4}-\d{2}-\d{2}$/;
 /* тип записи хранится и в поле kind, и в префиксе id «due-»: старые версии приложения
    выбрасывают незнакомые поля при синхронизации, а id сохраняют. Незнакомые поля оставляем как есть. */
+/* период (end) тоже дублируется в id: «rng20270101-…» */
 function normalizeSpecial(x){
   var id=String(x.id||uid()), due=x.kind==='due'||id.indexOf('due-')===0;
-  return Object.assign({},x,{id:id,date:ISO_RE.test(x.date||'')?x.date:todayISO(),name:String(x.name||''),
-    yearly:due?false:!!x.yearly,red:due?false:!!x.red,kind:due?'due':'sp',upd:x.upd||0});
+  var date=ISO_RE.test(x.date||'')?x.date:todayISO(), end=ISO_RE.test(x.end||'')?x.end:'', m=/^rng(\d{4})(\d{2})(\d{2})-/.exec(id);
+  if(!end&&m) end=m[1]+'-'+m[2]+'-'+m[3];
+  if(due||end<date) end='';
+  return Object.assign({},x,{id:id,date:date,end:end,name:String(x.name||''),
+    yearly:(due||end)?false:!!x.yearly,red:due?false:!!x.red,kind:due?'due':'sp',upd:x.upd||0});
 }
+function spId(kind,end){ return (kind==='due'?'due-':(end?'rng'+end.replace(/-/g,'')+'-':''))+uid(); }
 function normalizeDday(x){
   return {id:x.id||uid(),name:String(x.name||''),date:ISO_RE.test(x.date||'')?x.date:todayISO(),show:x.show!==false,upd:x.upd||0};
 }
@@ -2024,15 +2043,24 @@ var HOL_EN={'신정':"New Year's Day",'설날':'Seollal','삼일절':'Independen
   '지방선거':'Local elections','국회의원선거':'General election'};
 function holName(n){ return LANG==='ko'?n:n.split('·').map(function(x){ return HOL_EN[x]||x; }).join(' · '); }
 function isDue(x){ return x.kind==='due'; }
+function isRng(x){ return !isDue(x)&&!!x.end; }
+/* длина периода в днях и номер дня внутри него */
+function dayNo(a,b){ return Math.round((fromISO(b).getTime()-fromISO(a).getTime())/864e5)+1; }
 function specialsOn(iso){
-  return S.special.filter(function(x){ return !isDue(x)&&(x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5))); });
+  return S.special.filter(function(x){
+    if(isDue(x)) return false;
+    if(isRng(x)) return x.date<=iso&&iso<=x.end;
+    return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5));
+  });
 }
 /* дедлайны дня (без повторов; цвет числа не меняют) */
 function duesOn(iso){ return S.special.filter(function(x){ return isDue(x)&&x.date===iso; }); }
 /* все имена дня по порядку: особые дни → праздник → дедлайны */
 function dayNames(iso){
   var hol=HOL[iso];
-  return specialsOn(iso).map(function(x){ return {n:x.name,c:x.red?'red':'spc'}; })
+  var sp=specialsOn(iso);   // периоды (ленты) первыми, затем однодневные
+  return sp.filter(isRng).concat(sp.filter(function(x){ return !isRng(x); }))
+    .map(function(x){ return {n:x.name,c:x.red?'red':'spc',x:x}; })
     .concat(hol?[{n:holName(hol),c:'red'}]:[])
     .concat(duesOn(iso).map(function(x){ return {n:x.name,c:'due'}; }));
 }
@@ -2049,16 +2077,42 @@ function renderCalGrid(){
   var rows=Math.ceil((lead+new Date(y,m+1,0).getDate())/7), t0=todayISO(), by={}, html='', i;
   var from=isoOf(new Date(y,m,1-lead)), to=isoOf(new Date(y,m,rows*7-lead));
   S.tasks.forEach(function(t){ var d=calDay(t); if(d&&d>=from&&d<=to) (by[d]=by[d]||[]).push(t); });
+  var rngAll=S.special.filter(isRng), lane={}, wEnd='';
   for(i=0;i<rows*7;i++){
     var d=new Date(y,m,1-lead+i), iso=isoOf(d);
+    if(i%7===0){
+      // дорожки недели: каждый период получает свою строку, одинаковую во всех клетках недели
+      wEnd=isoOf(new Date(y,m,1-lead+i+6)); lane={};
+      var used=[];
+      rngAll.filter(function(r){ return r.date<=wEnd&&r.end>=iso; })
+        .sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:(a.end>b.end?-1:(a.end<b.end?1:0))); })
+        .forEach(function(r){ var L=0; while(used[L]&&used[L]>=r.date) L++; used[L]=r.end; lane[r.id]=L; });
+    }
     var list=(by[iso]||[]).sort(function(a,b){ return (calDone(a)-calDone(b))||calOrder(a,b); });
     var dc=dayColor(iso), names=dayNames(iso);
     var tags=names.map(function(o){ return o.n; }).join(', ');
+    var byLane=[], bands='', lbl=false;
+    names.forEach(function(o){ if(o.x&&isRng(o.x)) byLane[lane[o.x.id]]=o.x; });
+    if(byLane.length){
+      for(var L=0;L<byLane.length;L++){
+        var r=byLane[L];
+        if(!r){ bands+='<span class="mc-band nil"></span>'; continue; }
+        var lb=iso===r.date||i%7===0;   // имя — в первый день и в начале каждой недели
+        if(lb) lbl=true;
+        bands+='<span class="mc-band '+(r.red?'red':'spc')+(iso===r.date?' s':'')+(iso===r.end?' e':'')+'">'+
+          (lb?'<span class="mc-bl" style="--n:'+dayNo(iso,r.end<wEnd?r.end:wEnd)+'">'+esc(r.name)+'</span>':'')+'</span>';
+      }
+      names=names.filter(function(o){ return !(o.x&&isRng(o.x)); });
+    }
     // каждая лишняя строка имени забирает строку у дел; дела сворачиваются в «+N»
-    var cap=Math.max(0,3-Math.max(0,names.length-1)), shown=list.length>cap?cap:list.length;
-    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(dc?' '+dc:'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+'>'+
-      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(names.length?'<span class="mc-tag '+names[0].c+'">'+esc(names[0].n)+'</span>':'')+'</span>'+
-      names.slice(1).map(function(o){ return '<span class="mc-tag mc-nm '+o.c+'">'+esc(o.n)+'</span>'; }).join('')+
+    var extra=byLane.length?byLane.length+names.length:Math.max(0,names.length-1);
+    var cap=Math.max(0,3-extra), shown=list.length>cap?cap:list.length;
+    var top=byLane.length?[]:names.slice(0,1), rest=byLane.length?names:names.slice(1);
+    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(dc?' '+dc:'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+(byLane.length?' mc-hasband':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+
+      // клетка с подписью ленты — выше соседей справа, чтобы длинное имя ложилось поверх их ленты
+      (lbl?' style="position:relative;z-index:'+(10-i%7)+'"':'')+'>'+
+      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(top.length?'<span class="mc-tag '+top[0].c+'">'+esc(top[0].n)+'</span>':'')+'</span>'+
+      bands+rest.map(function(o){ return '<span class="mc-tag mc-nm '+o.c+'">'+esc(o.n)+'</span>'; }).join('')+
       list.slice(0,shown).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
       (list.length>shown?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-shown}))+'</span>':'')+
     '</button>';
@@ -2095,6 +2149,13 @@ function spNext(x,from){
   for(k=0;k<9;k++){ c=(y+k)+'-'+md; if(isoOf(fromISO(c))===c&&c>=from) return c; }
   return x.date;
 }
+/* «12월 28일 ~ 1월 1일 (5일)»; год — только если начало не в этом году */
+function rngLabel(x){
+  var thisY=x.date.slice(0,4)===todayISO().slice(0,4);
+  var a=fromISO(x.date).toLocaleDateString(LOCALE,thisY?{month:'long',day:'numeric'}:{year:'numeric',month:'long',day:'numeric'});
+  var b=fromISO(x.end).toLocaleDateString(LOCALE,{month:'long',day:'numeric'});
+  return tr('{a} ~ {b} ({n} дн.)',{a:a,b:b,n:dayNo(x.date,x.end)});
+}
 var SX_PAST=false;   // в списке особых дней раскрыты прошедшие
 /* список особых дней ('s') или D-day ('d') */
 function sxList(kind){
@@ -2102,13 +2163,14 @@ function sxList(kind){
   var items=arr.slice().sort(function(a,b){ return a.date<b.date?-1:(a.date>b.date?1:0); });
   if(!isD){
     // прошедшие (не ежегодные, дата раньше сегодня) прячем под кнопку; ежегодные — по ближайшему повторению
-    past=items.filter(function(x){ return !x.yearly&&x.date<t0; }).reverse();
-    items=items.filter(function(x){ return x.yearly||x.date>=t0; })
+    // период уходит в прошедшие только после последнего дня
+    past=items.filter(function(x){ return !x.yearly&&(x.end||x.date)<t0; }).reverse();
+    items=items.filter(function(x){ return x.yearly||(x.end||x.date)>=t0; })
       .map(function(x){ return {x:x,n:spNext(x,t0)}; })
       .sort(function(a,b){ return a.n<b.n?-1:(a.n>b.n?1:0); }).map(function(o){ return o.x; });
   }
   function rowHTML(x){
-    var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(x.yearly?sxDate(spNext(x,t0))+' · '+tr('Каждый год'):sxDate(x.date));
+    var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,t0):(isRng(x)?rngLabel(x):(x.yearly?sxDate(spNext(x,t0))+' · '+tr('Каждый год'):sxDate(x.date)));
     return '<div class="row" data-id="'+esc(x.id)+'">'+(isD?'':'<i class="sx-dot'+(isDue(x)?' due':'')+'"></i>')+
       '<span class="lbl"'+(isD?'':' style="color:var('+(isDue(x)?'--due':(x.red?'--sun':'--spc'))+')"')+'>'+esc(x.name)+'</span>'+
       '<span class="sx-meta">'+esc(meta)+'</span>'+
@@ -2172,8 +2234,9 @@ function bindDateField(inp,val){
   inp.addEventListener('click',function(){ if(inp.showPicker){ try{ inp.showPicker(); }catch(e){} } });
 }
 function sxEdit(kind,item){
-  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false,show:true,kind:'sp'};
+  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),end:'',yearly:false,red:false,show:true,kind:'sp'};
   var K=isDue(x)?'due':'sp';   // тип записи: особый день или дедлайн
+  var RG=!isD&&isRng(x);       // период: дата начала и дата окончания
   var sh=openSheet(
     '<div class="sh-h"><button class="tb" id="xBack">'+tr('Отмена')+'</button><div class="t" id="xTitle">'+(isD?'D-day':tr(K==='due'?'Дедлайн':'Особый день'))+'</div>'+
     '<button class="tb r strong" id="xSave">'+tr('Готово')+'</button></div>'+
@@ -2181,9 +2244,11 @@ function sxEdit(kind,item){
       (isD?'':'<div class="row sx-kind"><div class="seg" id="xKind" role="group" aria-label="'+esc(tr('Тип'))+'">'+
         '<button data-k="sp">'+tr('Особый день')+'</button><button data-k="due">'+tr('Дедлайн')+'</button></div></div>')+
       '<div class="row"><span class="lbl">'+tr('Название')+'</span><input class="sx-in" id="xName" maxlength="40" autocomplete="off"></div>'+
-      '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span>'+dateFieldHTML('xDate')+'</div>'+
+      '<div class="row"><span class="lbl" id="xDateL">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span>'+dateFieldHTML('xDate')+'</div>'+
+      (isD?'':'<div class="row sx-rng"><span class="lbl">'+tr('Дата окончания')+'</span>'+dateFieldHTML('xEnd')+'</div>'+
+        '<div class="row sx-sp"><span class="lbl">'+tr('Период')+'</span><label class="sw"><input type="checkbox" id="xRng"'+(RG?' checked':'')+'><i></i></label></div>')+
       (isD?'<div class="row"><span class="lbl">'+tr('Показывать на странице дня')+'</span><label class="sw"><input type="checkbox" id="xShow"'+(x.show!==false?' checked':'')+'><i></i></label></div>':
-      '<div class="row sx-sp"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
+      '<div class="row sx-sp sx-one"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
       '<div class="row sx-sp"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
     '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
   var nm=$('#xName',sh), dt=$('#xDate',sh);
@@ -2191,12 +2256,26 @@ function sxEdit(kind,item){
   function setKind(k){
     K=k;
     $$('#xKind button',sh).forEach(function(b){ b.classList.toggle('on',b.dataset.k===K); b.setAttribute('aria-pressed',b.dataset.k===K); });
-    $$('.sx-sp',sh).forEach(function(r){ r.classList.toggle('sx-hide',K==='due'); });   // у дедлайна только дата и название
+    rowsUpd();
     $('#xTitle',sh).textContent=tr(K==='due'?'Дедлайн':'Особый день');
     nm.placeholder=tr(K==='due'?'Например: сдать отчёт':'Например: день рождения');
   }
+  // что видно: у дедлайна — только название и дата; у периода — начало и конец, без «каждый год»
+  function rowsUpd(){
+    var rg=K!=='due'&&$('#xRng',sh).checked;
+    $$('.sx-sp',sh).forEach(function(r){ r.classList.toggle('sx-hide',K==='due'); });
+    $$('.sx-one',sh).forEach(function(r){ if(rg) r.classList.add('sx-hide'); });
+    $$('.sx-rng',sh).forEach(function(r){ r.classList.toggle('sx-hide',!rg); });
+    $('#xDateL',sh).textContent=tr(rg?'Дата начала':'Дата');
+  }
   if(isD) nm.placeholder=tr('Например: экзамен');
   else{
+    bindDateField($('#xEnd',sh),x.end||x.date);
+    $('#xRng',sh).addEventListener('change',function(){
+      var e=$('#xEnd',sh);
+      if(this.checked&&ISO_RE.test(dt.value)&&(!ISO_RE.test(e.value)||e.value<dt.value)){ e.value=dt.value; e.dispatchEvent(new Event('change')); }
+      rowsUpd();
+    });
     setKind(K);
     $$('#xKind button',sh).forEach(function(b){ b.addEventListener('click',function(){ setKind(b.dataset.k); }); });
   }
@@ -2206,12 +2285,17 @@ function sxEdit(kind,item){
     var n=nm.value.trim(), d=dt.value;
     if(!n){ toast(tr('Введите название')); nm.focus(); return; }
     if(!ISO_RE.test(d)){ toast(tr('Укажите дату')); return; }
+    var rg=!isD&&K!=='due'&&$('#xRng',sh).checked, e=rg?$('#xEnd',sh).value:'';
+    if(rg&&!ISO_RE.test(e)){ toast(tr('Укажите дату окончания')); return; }
+    if(rg&&e<d){ toast(tr('Дата окончания раньше даты начала')); return; }
     var o=isD?{name:n,date:d,show:$('#xShow',sh).checked}:
-      (K==='due'?{name:n,date:d,yearly:false,red:false,kind:'due'}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked,kind:'sp'});
-    if(isNew){ o.id=(!isD&&K==='due'?'due-':'')+uid(); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
-    else if(!isD&&(isDue(item)?'due':'sp')!==K){
-      // тип сменился — новая запись с новым id (старая уходит как удалённая), чтобы тип не зависел от поля kind
-      o.id=(K==='due'?'due-':'')+uid(); S.special.splice(S.special.indexOf(item),1,normalizeSpecial(o));
+      (K==='due'?{name:n,date:d,end:'',yearly:false,red:false,kind:'due'}:
+        {name:n,date:d,end:e,yearly:rg?false:$('#xYear',sh).checked,red:$('#xRed',sh).checked,kind:'sp'});
+    if(isNew){ o.id=isD?uid():spId(K,e); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
+    else if(!isD&&((isDue(item)?'due':'sp')!==K||(item.end||'')!==e)){
+      // тип или конец периода сменились — новая запись с новым id (старая уходит как удалённая):
+      // так тип и период не теряются, даже если старая версия приложения выбросит поля kind/end
+      o.id=spId(K,e); S.special.splice(S.special.indexOf(item),1,normalizeSpecial(o));
     }
     else Object.keys(o).forEach(function(k){ item[k]=o[k]; });
     save(); render(); sxList(kind);
@@ -2316,7 +2400,8 @@ function renderPlanner(){
   host.innerHTML='<div class="pl-dh"><div class="pl-date" id="plDate">'+
     esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+
     // имена дня тем же порядком и цветом, что в клетке месяца
-    (function(nm){ return nm.length?'<div class="pl-names">'+nm.map(function(o){ return '<span class="'+o.c+'">'+esc(o.n)+'</span>'; }).join('')+'</div>':''; })(dayNames(MC.sel))+
+    (function(nm){ return nm.length?'<div class="pl-names">'+nm.map(function(o){ return '<span class="'+o.c+'">'+esc(o.x&&isRng(o.x)?
+      tr('{name} (день {k} из {n})',{name:o.n,k:dayNo(o.x.date,MC.sel),n:dayNo(o.x.date,o.x.end)}):o.n)+'</span>'; }).join('')+'</div>':''; })(dayNames(MC.sel))+
     ddChips(MC.sel)+'</div>'+
     '<div class="pl">'+
     '<div class="pl-col"><div class="pl-h">'+tr('ЗАДАЧИ')+'</div><div class="pl-body" id="plTasks">'+rows+'</div></div>'+
