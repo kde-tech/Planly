@@ -2093,22 +2093,37 @@ async function refreshRun() {
    창(메뉴 · 알림 · 키 묻기)을 하나도 띄우지 않는다. 서버에서 새로 받아 캐시만 갱신하고,
    단축어에는 "갱신 완료" 또는 "실패"를 돌려준다. 위젯 키가 없으면 아무것도 묻지 않고 "실패"로 끝낸다 */
 async function shortcutRun() {
-  let ok = false;
-  if (Keychain.contains(KEY_NAME)) {
-    const today = isoOf(new Date());
-    ok = true;
-    for (const kind of ['main', 'day']) {                     // 한 달치 · 8일치 캐시 둘 다
-      try { const r = await getData(today, kind); if (!r.data || r.stale) ok = false; }   // 캐시로 대신했거나 오류면 실패
-      catch (e) { ok = false; }
-    }
+  if (!Keychain.contains(KEY_NAME)) return '위젯 키 없음';        // 키를 묻는 창도 띄우지 않는다
+  const today = isoOf(new Date());
+  let ok = true;
+  for (const kind of ['main', 'day']) {                       // 한 달치 · 8일치 캐시 둘 다
+    try { const r = await getData(today, kind); if (!r.data || r.stale) ok = false; }   // 캐시로 대신했거나 오류면 실패
+    catch (e) { ok = false; }
   }
-  Script.setShortcutOutput(ok ? '갱신 완료' : '실패');
+  return ok ? '갱신 완료' : '실패';
+}
+
+/* 실행 환경: 'widget'(홈 · 잠금 화면 위젯) · 'shortcut'(단축어 · 자동화 · Siri) · 'app'(Scriptable 앱 화면) */
+function runMode() {
+  if (config.runsInWidget || config.runsInAccessoryWidget) return 'widget';
+  if (config.runsWithSiri || !config.runsInApp) return 'shortcut';
+  return 'app';
 }
 
 async function main() {
+  const mode = runMode();
+  if (mode === 'shortcut') {
+    // 단축어에서는 화면을 띄울 수 없다: Alert · presentSheet · presentAlert · present… 를 하나도 부르지 않는다.
+    // 오류가 나도 창 없이 결과 글자만 돌려주고 조용히 끝낸다
+    let out = '실패';
+    try { out = await shortcutRun(); } catch (e) { try { console.error(e); } catch (e2) {} }
+    try { Script.setShortcutOutput(out); } catch (e) {}
+    try { Script.complete(); } catch (e) {}
+    return;
+  }
   const p = parseParam(args.widgetParameter);
   DEBUG = p.debug; SIZE_FORCE = p.size; FORCE_TALL = p.tall;
-  if (config.runsInWidget) {
+  if (mode === 'widget') {
     let w;
     const raw = config.widgetFamily;
     const lock = p.kind === 'lock' || String(raw || '').startsWith('accessory');   // 잠금 화면 크기는 늘 lock
@@ -2122,8 +2137,6 @@ async function main() {
     Script.setWidget(w);
   } else if (args.queryParameters && args.queryParameters.refresh) {
     try { await refreshRun(); } catch (e) { console.error(e); }
-  } else if (config.runsInApp === false) {          // 단축어 · 자동화에서 실행: 창 없이 갱신만
-    try { await shortcutRun(); } catch (e) { console.error(e); try { Script.setShortcutOutput('실패'); } catch (e2) {} }
   } else {
     try { await appMenu(); }
     catch (e) { console.error(e); await errorWidget(e).presentMedium(); }
