@@ -84,8 +84,15 @@ function createWindow() {
   win.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith(WIDGET_URL)) { e.preventDefault(); if (/^https?:/.test(url)) shell.openExternal(url); }
   });
-  win.once('ready-to-show', () => win.showInactive());
-  const keep = () => { if (!win) return; const b = win.getBounds(); Object.assign(st, { x: b.x, y: b.y, w: b.width, h: b.height }); saveState(); };
+  // 모니터마다 배율이 다르면(예: 주 모니터 150%, 옆 모니터 100%) 창이 옆 모니터로 가면서 Windows가 크기를 줄여 버린다.
+  // 창이 제자리에 놓인 뒤 저장해 둔 크기로 한 번 더 맞춘다 (그동안의 크기 변화는 저장하지 않는다)
+  const want = { x: st.x, y: st.y, width: st.w, height: st.h };
+  let settling = true;
+  win.once('ready-to-show', () => {
+    win.setBounds(want); win.showInactive(); win.setBounds(want);
+    setTimeout(() => { if (win) win.setBounds(want); settling = false; }, 300);
+  });
+  const keep = () => { if (!win || settling) return; const b = win.getBounds(); Object.assign(st, { x: b.x, y: b.y, w: b.width, h: b.height }); saveState(); };
   win.on('moved', keep);
   win.on('resized', keep);
   win.on('closed', () => { win = null; });
