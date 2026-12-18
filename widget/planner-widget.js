@@ -146,13 +146,13 @@ function rrPath(x, y, w, h, tl, tr, br, bl) {
   const p = new Path(), P = (a, b) => new Point(a, b);
   p.move(P(x + tl, y));
   p.addLine(P(x + w - tr, y));
-  if (tr) p.addQuad(P(x + w, y + tr), P(x + w, y));
+  if (tr) p.addQuadCurve(P(x + w, y + tr), P(x + w, y));
   p.addLine(P(x + w, y + h - br));
-  if (br) p.addQuad(P(x + w - br, y + h), P(x + w, y + h));
+  if (br) p.addQuadCurve(P(x + w - br, y + h), P(x + w, y + h));
   p.addLine(P(x + bl, y + h));
-  if (bl) p.addQuad(P(x, y + h - bl), P(x, y + h));
+  if (bl) p.addQuadCurve(P(x, y + h - bl), P(x, y + h));
   p.addLine(P(x, y + tl));
-  if (tl) p.addQuad(P(x + tl, y), P(x, y));
+  if (tl) p.addQuadCurve(P(x + tl, y), P(x, y));
   p.closeSubpath();
   return p;
 }
