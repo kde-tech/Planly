@@ -491,6 +491,12 @@ body.kb .fmtpop{bottom:calc(var(--kb,0px) + 60px)}
 .fph{flex:none;border-radius:20px;background:var(--chip-2);height:32px}
 .folders{display:flex;gap:6px;overflow-x:auto;padding:2px 14px 8px;scrollbar-width:none}
 .folders::-webkit-scrollbar{display:none}
+/* полосы прокрутки: тонкие и прозрачные, видны только пока листаешь (как на iPhone) */
+:root{--sbar:rgba(90,78,60,.36)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--sbar:rgba(255,255,255,.30)} }
+:root[data-theme="dark"]{--sbar:rgba(255,255,255,.30)}
+*{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.sbar-on{scrollbar-color:var(--sbar) transparent}
 .fchip{flex:none;display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:20px;background:var(--chip);
   font-size:13.5px;color:var(--text-2);white-space:nowrap;transition:background .15s,color .15s,transform .12s}
 .fchip:active{transform:scale(.96)}
@@ -3504,6 +3510,17 @@ function renderSyncBox(box){
     $('#syNow',box).addEventListener('click',function(){ syncNow(true); });
   }
 }
+
+/* полоса прокрутки появляется только во время прокрутки и гаснет через секунду */
+(function(){
+  var tm=new WeakMap();
+  document.addEventListener('scroll',function(e){
+    var el=(e.target===document)?document.documentElement:e.target;
+    if(!el||!el.classList) return;
+    el.classList.add('sbar-on'); clearTimeout(tm.get(el));
+    tm.set(el,setTimeout(function(){ el.classList.remove('sbar-on'); },900));
+  },{capture:true,passive:true});
+})();
 
 /* ---------- вход по коду: код = планер одного человека ---------- */
 var CODE_OK=/^[A-Z0-9-]{8,64}$/, gateEl=null, gateLegacy=false;
