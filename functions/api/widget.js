@@ -25,7 +25,8 @@ export async function onRequestGet({ request, env }) {
   const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'), url.searchParams.get('detail'));
   if (range.error) return json(range, 400);
 
-  const raw = await env.PLANLY_SYNC.get('doc:' + code);
+  // the same record /api/sync writes; cacheTtl 30 = the shortest edge cache KV allows (default 60 s)
+  const raw = await env.PLANLY_SYNC.get('doc:' + code, { cacheTtl: 30 });
   let doc = null;
   try { doc = raw ? JSON.parse(raw).doc : null; } catch { doc = null; }
   return json(core.buildWidget(doc, range));

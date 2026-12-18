@@ -58,7 +58,6 @@ const SERVER = 'https://todoplanner.pages.dev';
 const KEY_NAME = 'planly.widgetKey';
 const CACHE_FILE = 'planly-widget-cache.json';
 const REFRESH_MIN = 15;
-const FRESH_MIN = 10;          // 위젯: 이보다 최근에 받은 응답이 있으면 네트워크 없이 그 응답으로 그린다
 const TIMEOUT_S = 8;           // 네트워크 타임아웃 (초)
 const RENDER_FLAG = 'planly-widget-rendering';   // 그리는 동안만 있는 파일: 남아 있으면 지난번에 그리다 멈춘 것
 const X2_FILE = 'planly-widget-x2';              // 있으면 respectScreenScale 대신 2배 고정으로 그린다
@@ -134,6 +133,8 @@ const TALL = {
   '375x812': [329, 535], '360x780': [329, 535], '375x667': [321, 500], '320x568': [292, 481]
 };
 const DEBUG_H = 16;            // debug 글자 줄이 차지하는 높이
+const STAMP_H = 14;            // 글자 위젯 맨 아래 "00:47 갱신" 줄이 차지하는 높이 (글자 8 + 줄 사이 틈)
+let STAMP = false;             // 글자 위젯을 만드는 동안: 맨 아래 갱신 시각 줄만큼 높이를 비운다
 let DEBUG = false;             // Parameter에 debug
 let SIZE_FORCE = null;         // Parameter에 345x555 같은 값: [폭, 높이]
 let FORCE_TALL = false;        // Parameter에 tall
@@ -156,7 +157,7 @@ function modeOf(fam) {
   return 'tall';               // extraLargePortrait 같은 새 크기 · 아이폰의 extraLarge · 모르는 값
 }
 function widgetSize(fam) {
-  const dh = DEBUG ? DEBUG_H : 0;
+  const dh = (DEBUG ? DEBUG_H : 0) + (STAMP ? STAMP_H : 0);
   if (SIZE_FORCE) return { w: SIZE_FORCE[0], h: SIZE_FORCE[1] - dh };
   const [a, b] = screenWH();
   let t = SIZES[a + 'x' + b];
@@ -1762,13 +1763,19 @@ function makeLock(fam, r, today, raw) {
       row.addSpacer();
     });
   }
-  if (home) w.addSpacer();
+  if (home) { w.addSpacer(); stampRow(w, r); }        // 잠금 화면 크기에는 넣지 않는다 (아이폰이 정한 작은 칸)
   return w;
 }
 
 function makeGlass(kind, fam, r, today, lite, raw) {
   const w = glassBase();
   if (DEBUG) debugLine(w, raw, fam);
+  STAMP = !!r.data;                    // 맨 아래 갱신 시각 줄만큼 높이를 비워 두고 그린다
+  try { buildGlass(w, kind, fam, r, today, lite); } finally { STAMP = false; }
+  if (r.data) stampRow(w, r);
+  return w;
+}
+function buildGlass(w, kind, fam, r, today, lite) {
   if (!r.data) glassMessage(w, r.title, r.msg);
   else if (kind === 'main') {
     if (fam === 'small') glassMainSmall(w, r.data, today);
@@ -1780,7 +1787,26 @@ function makeGlass(kind, fam, r, today, lite, raw) {
   else if (kind === 'week') glassWeek(w, fam, r.data, today);
   else if (kind === 'dday') glassDday(w, fam, r.data, today);
   else glassDay(w, fam, r.data, today, lite);
-  return w;
+}
+
+/* ---------- 맨 아래 구석 갱신 시각: 서버에서 받았으면 "00:47 갱신", 캐시로 그렸으면 "오프라인" ---------- */
+const stampText = r => r.stale ? '오프라인' : (r.at ? pad2(new Date(r.at).getHours()) + ':' + pad2(new Date(r.at).getMinutes()) + ' 갱신' : '');
+function stampRow(w, r) {
+  const s = stampText(r);
+  if (!s) return;
+  const row = w.addStack();
+  row.layoutHorizontally();
+  row.addSpacer();
+  const t = row.addText(s);
+  t.font = Font.mediumSystemFont(6.5);
+  t.textColor = glassStyle().ink;
+  t.textOpacity = 0.5;
+  t.lineLimit = 1;
+}
+/* 그림 위젯: 오른쪽 아래 여백에 직접 그린다 (배치는 그대로) */
+function drawStamp(ctx, T, W, H, r) {
+  const s = stampText(r || {});
+  if (s) text(ctx, s, W - 74, H - 8.4, 70, 6, T.text3, { w: 'm', align: 'r', nofit: true });
 }
 
 /* ---------- 오류가 나면 빈 화면 대신 오류 문구 (그림 없이 글자만) ---------- */
@@ -1803,6 +1829,8 @@ function errorWidget(e, raw) {
 }
 
 /* ---------- 서버에서 읽기. 위젯은 최근 응답(캐시)을 먼저 쓰고, 실패하면 마지막으로 받아 둔 내용 ----------
+   위젯이 실행될 때마다 늘 서버에 새로 묻는다. 저장해 둔 응답(캐시)은 서버에 묻지 못했을 때
+   (인터넷 없음 · 타임아웃 · 서버 오류)만 쓰고, 그때는 위젯 구석에 "오프라인"이라고 적는다.
    day · week · dday: 오늘부터 8일 (세 위젯이 캐시를 함께 쓴다)
    main · month: 이번 달 달력 6주까지 (두 위젯이 캐시를 함께 쓴다) (최대 42일, 할 일 제목은 오늘부터 14일만 오고 나머지 날은 개수만 온다) */
 function docPath(name) {
@@ -1822,18 +1850,19 @@ function removeFiles(names) {
   names.forEach(n => { try { if (fm.fileExists(docPath(n))) fm.remove(docPath(n)); } catch (e) {} });
 }
 async function load(key, today, rg) {
-  const url = SERVER + '/api/widget?from=' + rg.from + '&to=' + rg.to + '&detail=' + today;
+  // t: 요청마다 주소가 달라서 중간 캐시(iOS · CDN)가 예전 응답을 돌려줄 수 없다
+  const url = SERVER + '/api/widget?from=' + rg.from + '&to=' + rg.to + '&detail=' + today + '&t=' + Date.now();
   let status = 0;
   try {
     const req = new Request(url);
-    req.headers = { Authorization: 'Bearer ' + key, Accept: 'application/json' };
+    req.headers = { Authorization: 'Bearer ' + key, Accept: 'application/json', 'Cache-Control': 'no-cache, no-store', Pragma: 'no-cache' };
     req.timeoutInterval = TIMEOUT_S;
     const body = await req.loadString();
     status = (req.response && req.response.statusCode) || 0;
     if (status === 200) {
-      const data = JSON.parse(body);
-      try { FileManager.local().writeString(docPath(rg.file), JSON.stringify({ at: Date.now(), from: rg.from, today, data })); } catch (e) {}
-      return { data };
+      const data = JSON.parse(body), at = Date.now();
+      try { FileManager.local().writeString(docPath(rg.file), JSON.stringify({ at, from: rg.from, today, data })); } catch (e) {}
+      return { data, at };
     }
   } catch (e) { status = status || -1; }
   if (status === 401) {
@@ -1841,19 +1870,13 @@ async function load(key, today, rg) {
     return { title: '위젯 키를 확인해 주세요', msg: '키가 새로 만들어졌거나 삭제됐어요. Scriptable에서 이 스크립트를 실행해 새 키를 넣어 주세요.' };
   }
   const c = readCache(rg.file);
-  if (c && c.data) return { data: c.data, stale: true };
+  if (c && c.data) return { data: c.data, stale: true, at: c.at || 0 };
   return { title: '불러오지 못했어요', msg: '인터넷 연결을 확인해 주세요. 15분쯤 뒤에 다시 시도해요.' };
 }
 async function getData(today, kind) {
   const key = Keychain.contains(KEY_NAME) ? Keychain.get(KEY_NAME) : '';
   if (!key) return { title: '위젯 키가 필요해요', msg: 'Scriptable 앱에서 이 스크립트를 한 번 실행하고, 앱 설정 → 위젯에서 만든 키를 붙여 넣어 주세요.' };
-  const rg = rangeFor(kind, today);
-  if (config.runsInWidget) {
-    // 캐시 먼저: 오늘 날짜로 최근에 받은 응답이 있으면 네트워크 없이 바로 그린다
-    const c = readCache(rg.file);
-    if (c && c.data && c.from === rg.from && (c.today || c.from) === today && Date.now() - (c.at || 0) < FRESH_MIN * 60 * 1000) return { data: c.data };
-  }
-  return await load(key, today, rg);
+  return await load(key, today, rangeFor(kind, today));       // 캐시가 있어도 늘 서버에 먼저 묻는다
 }
 
 function parseParam(p) {
@@ -1877,6 +1900,7 @@ function render(kind, fam, data, today, dark, msg, x2) {
   else if (kind === 'week') drawWeek(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'dday') drawDday(ctx, T, sz.w, sz.h, data, today, fam);
   else drawDay(ctx, T, sz.w, sz.h, data, today, fam);
+  if (data) drawStamp(ctx, T, sz.w, sz.h, msg);
   return ctx.getImage();
 }
 /* 화면 배율로 그리다 오류가 나면 2배 고정으로 한 번 더 */
