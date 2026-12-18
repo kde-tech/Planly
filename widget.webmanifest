@@ -1,0 +1,17 @@
+{
+  "id": "widget",
+  "name": "to do planner 위젯",
+  "short_name": "planner 위젯",
+  "description": "오늘 할 일 · 이번 달 달력 · 타임테이블을 PC 화면에 위젯처럼 띄워 둔다",
+  "start_url": "widget.html",
+  "scope": "widget.html",
+  "display": "standalone",
+  "background_color": "#E0DCD2",
+  "theme_color": "#E0DCD2",
+  "lang": "ko",
+  "categories": ["productivity"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

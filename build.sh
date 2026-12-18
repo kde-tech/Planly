@@ -59,6 +59,8 @@ echo "index.html собран ($(wc -c < index.html) байт, сборка $BUI
 VER=$(date +%Y%m%d%H%M%S)
 rm -rf dist && mkdir -p dist
 cp index.html manifest.json dist/
+# PC widget page (widget.html) and its own manifest, so it installs as a separate small app window
+cp widget.html widget.webmanifest dist/
 # single-file variant without <html>/<head> (used for claude.ai artifacts), kept out of dist/
 mkdir -p .build
 { echo '<script>'; cat src/i18n.js; echo '</script>'; cat src/app.html; } > .build/artifact.html
