@@ -46,6 +46,39 @@
   --b0:#4A4130;--b1:#34443A;--b2:#4E3A33;--b3:#333E4D;--b4:#43384B;--b5:#4A4533;
   --f0:#EADDBC;--f1:#CFE2CB;--f2:#EFD2C5;--f3:#CCD9EB;--f4:#E2D2E9;--f5:#E9DFBC;
 }}
+/* ----- 투명 모양 (?look=glass · ?look=clear): 바탕화면 위젯 프로그램이 창 자체를 투명하게 띄울 때.
+   아이폰 glass 위젯(widget/planner-widget.js glassStyle)과 같은 규칙: 한 가지 글자색(다크 흰색 · 라이트 #1C1C1E),
+   테두리 흰색 0.6(라이트 회색 #8E8E93 0.6), 카드 테두리 0.5, 오늘 칸 = 테두리 2 + 흰색 0.35, 기간 띠 0.25,
+   타임테이블 블록 = 흰색 0.30 · 0.45 · 0.60 돌아가며, 빨간 날은 색 대신 굵게, 완료는 흐리게(0.42).
+   glass = 바탕화면이 너무 어지러울 때를 위해 아주 옅은 판을 깐다, clear = 판 없이 아이폰과 똑같이.
+   글자색: 바탕화면 그림은 알 수 없어서 고른다 (&ink=w 흰색 · b 검은색 · auto 윈도우 모드). 검은 글자는 html.inkb ----- */
+html.see{
+  --ink:255,255,255;--inkC:#FFFFFF;--inv:#1C1C1E;--pane:rgba(0,0,0,.2);
+  --text:var(--inkC);--text2:rgba(var(--ink),.75);--text3:rgba(var(--ink),.42);--dd:var(--inkC);
+  --bd:rgba(var(--ink),.5);--line:rgba(var(--ink),.35);--lineHi:transparent;--plLine:rgba(var(--ink),.2);--plCell:transparent;
+  --chkBg:transparent;--chkBd:rgba(var(--ink),.85);--chkOn:rgba(var(--ink),.42);
+  --today:rgba(var(--ink),.35);--ring:rgba(var(--ink),.6);--band:rgba(var(--ink),.25);--bandRed:rgba(var(--ink),.25);
+  --sat:var(--inkC);--sun:var(--inkC);--spc:var(--inkC);--due:rgba(var(--ink),.75);
+  --b0:rgba(var(--ink),.30);--b1:rgba(var(--ink),.45);--b2:rgba(var(--ink),.60);--b3:rgba(var(--ink),.30);--b4:rgba(var(--ink),.45);--b5:rgba(var(--ink),.60);
+  --f0:var(--inkC);--f1:var(--inkC);--f2:var(--inkC);--f3:var(--inkC);--f4:var(--inkC);--f5:var(--inkC);
+}
+html.see.inkb{
+  --ink:142,142,147;--inkC:#1C1C1E;--inv:#FFFFFF;--pane:rgba(255,255,255,.3);
+  --text2:rgba(28,28,30,.75);--text3:rgba(28,28,30,.42);--due:rgba(28,28,30,.75);
+}
+html.see body{background:transparent}
+html.see .card{background:var(--pane);box-shadow:none}
+html.clear .card{background:transparent}
+html.see .lab{color:var(--text2)}
+html.see .tr .dot{display:none}                         /* 아이폰 glass처럼 색 점 없이 */
+html.see .cell.red .num,html.see .sun{font-weight:700}
+html.see .chip,html.see button{background:transparent;box-shadow:none;border-color:rgba(var(--ink),.6)}
+html.see button.pri{background:var(--inkC);color:var(--inv);border-color:transparent}
+html.see .tr.done .ck::after{border-color:var(--inv)}
+html.see .setup input{background:transparent}
+html.see #app{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+html.see.inkb #app{text-shadow:0 1px 2px rgba(255,255,255,.5)}
+
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);overflow:hidden;user-select:none;
@@ -180,7 +213,14 @@ const KEY = 'planly.widgetKey', CACHE = 'planly.widget.cache';
 const POLL_MS = 10 * 1000, POLL_HIDDEN_MS = 60 * 1000;   // 10초마다 서버에 묻는다 (바뀐 게 없으면 서버가 304로 짧게 답한다)
 const KEY_RE = /^pwk\.[A-Za-z0-9_-]{43}$/;
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
-const DEMO = new URLSearchParams(location.search).has('demo');
+const QS = new URLSearchParams(location.search), DEMO = QS.has('demo');
+const LOOK = ['glass', 'clear'].includes(QS.get('look')) ? QS.get('look') : '';   // 투명 모양 (바탕화면 위젯 프로그램이 붙인다)
+if (LOOK) {
+  document.documentElement.classList.add('see', LOOK);
+  const ink = QS.get('ink') || 'w', dk = matchMedia('(prefers-color-scheme: dark)');
+  const setInk = () => document.documentElement.classList.toggle('inkb', ink === 'b' || (ink === 'auto' && !dk.matches));
+  setInk(); if (ink === 'auto') dk.addEventListener('change', setInk);
+}
 const $ = id => document.getElementById(id);
 
 /* ---------- 날짜 ---------- */
@@ -432,7 +472,7 @@ function showKey(msg) {
   };
   $('kSave').onclick = save;
   inp.onkeydown = e => { if (e.key === 'Enter') save(); };
-  $('kDemo').onclick = () => { location.search = '?demo'; };
+  $('kDemo').onclick = () => { location.search = '?demo' + (LOOK ? '&look=' + LOOK + '&ink=' + (QS.get('ink') || 'w') : ''); };
   if ($('kDel')) $('kDel').onclick = () => { localStorage.removeItem(KEY); localStorage.removeItem(CACHE); DATA = null; showKey(); };
   if ($('kBack')) $('kBack').onclick = () => { DATA ? render() : load(); };
 }
