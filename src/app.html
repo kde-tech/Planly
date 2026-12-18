@@ -118,13 +118,13 @@ button{background:none;border:0;padding:0;cursor:pointer}
 }
 /* ---- «страница дня»: две карточки TASKS | TIME TABLE в духе стандартных приложений iOS ---- */
 :root{--pl-grid:rgba(110,88,58,.025);--pl-line:rgba(110,88,58,.10);--pl-cell:rgba(110,88,58,.07);--pl-ink:#8f8478;
-  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#3b6db3;--sun:#c9423a}
+  --pl-s:46%;--pl-l:85%;--pl-dl:56%;--sat:#3b6db3;--sun:#c9423a;--spc:#237a43}
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){--pl-grid:rgba(235,235,245,.022);--pl-line:rgba(235,235,245,.09);--pl-cell:rgba(235,235,245,.055);
-    --pl-ink:#8d8d93;--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#64a8ff;--sun:#ff6b63}
+    --pl-ink:#8d8d93;--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#64a8ff;--sun:#ff6b63;--spc:#4cd486}
 }
 :root[data-theme="dark"]{--pl-grid:rgba(235,235,245,.022);--pl-line:rgba(235,235,245,.09);--pl-cell:rgba(235,235,245,.055);
-  --pl-ink:#8d8d93;--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#64a8ff;--sun:#ff6b63}
+  --pl-ink:#8d8d93;--pl-s:30%;--pl-l:31%;--pl-dl:60%;--sat:#64a8ff;--sun:#ff6b63;--spc:#4cd486}
 /* выходные: суббота синим, воскресенье красным (и в шапке дней недели) */
 .mc-wd .sat,.mc-c.sat .n,.mc-c.sat.today .n{color:var(--sat)}
 .mc-wd .sun,.mc-c.sun .n,.mc-c.sun.today .n{color:var(--sun)}
@@ -132,11 +132,14 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .pl-date{font-size:20px;font-weight:600;letter-spacing:-.3px;padding:0 4px 10px;color:var(--text)}
 .pl-date.sat{color:var(--sat)}
 .pl-date.sun{color:var(--sun)}
+.pl-date.spc{color:var(--spc)}
 /* ---- праздники, особые дни, D-day ---- */
 .mc-top{display:flex;align-items:baseline;gap:3px;min-width:0}
 .mc-top .n{flex:none}
 .mc-tag{flex:1;min-width:0;font-size:9.5px;line-height:15px;font-weight:500;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mc-tag.red,.mc-c.red .n,.mc-c.red.today .n{color:var(--sun)}
+.mc-tag .red,.mc-c.red .n,.mc-c.red.today .n{color:var(--sun)}
+/* особый день — зелёным, поверх субботы/воскресенья/праздника (если не отмечен красным) */
+.mc-tag .spc,.mc-c.spc .n,.mc-c.spc.today .n{color:var(--spc)}
 @media (min-width:700px){ .mc-tag{font-size:11px} }
 .hb{display:flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:17px;background:var(--chip);color:var(--text);font-size:13px;font-weight:600;white-space:nowrap;flex:none}
 .hb svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
@@ -766,7 +769,7 @@ function normalizeSpecial(x){
     yearly:!!x.yearly,red:!!x.red,upd:x.upd||0};
 }
 function normalizeDday(x){
-  return {id:x.id||uid(),name:String(x.name||''),date:ISO_RE.test(x.date||'')?x.date:todayISO(),upd:x.upd||0};
+  return {id:x.id||uid(),name:String(x.name||''),date:ISO_RE.test(x.date||'')?x.date:todayISO(),show:x.show!==false,upd:x.upd||0};
 }
 function normalizeSeries(x){
   return {id:x.id||uid(),title:x.title||'',note:x.note||'',start:(typeof x.start==='number')?x.start:9*60,
@@ -1903,6 +1906,12 @@ function holName(n){ return LANG==='ko'?n:n.split('·').map(function(x){ return 
 function specialsOn(iso){
   return S.special.filter(function(x){ return x.date===iso||(x.yearly&&x.date<iso&&x.date.slice(5)===iso.slice(5)); });
 }
+/* цвет дня: особый день — зелёный (красный, если отмечен «красным днём»), иначе праздник — красный; '' — по дню недели */
+function dayColor(iso){
+  var sp=specialsOn(iso);
+  if(sp.length) return sp.some(function(x){ return x.red; })?'red':'spc';
+  return HOL[iso]?'red':'';
+}
 function renderCalGrid(){
   if(!MC.sel) MC.sel=todayISO();
   if(!MC.month) MC.month=MC.sel.slice(0,8)+'01';
@@ -1913,10 +1922,12 @@ function renderCalGrid(){
   for(i=0;i<rows*7;i++){
     var d=new Date(y,m,1-lead+i), iso=isoOf(d);
     var list=(by[iso]||[]).sort(function(a,b){ return (calDone(a)-calDone(b))||calOrder(a,b); });
-    var hol=HOL[iso], sp=specialsOn(iso), red=!!hol||sp.some(function(x){ return x.red; });
-    var tags=(hol?[holName(hol)]:[]).concat(sp.map(function(x){ return x.name; })).join(', ');
-    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(red?' red':'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+'>'+
-      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(tags?'<span class="mc-tag'+(red?' red':'')+'">'+esc(tags)+'</span>':'')+'</span>'+
+    var hol=HOL[iso], sp=specialsOn(iso), dc=dayColor(iso);
+    var names=(hol?[{n:holName(hol),c:'red'}]:[]).concat(sp.map(function(x){ return {n:x.name,c:x.red?'red':'spc'}; }));
+    var tags=names.map(function(o){ return o.n; }).join(', ');
+    html+='<button class="mc-c'+(i%7===0?' sun':(i%7===6?' sat':''))+(dc?' '+dc:'')+(d.getMonth()!==m?' out':'')+(iso===t0?' today':'')+(iso===MC.sel?' sel':'')+'" data-d="'+iso+'"'+(tags?' title="'+esc(tags)+'"':'')+'>'+
+      '<span class="mc-top"><span class="n">'+d.getDate()+'</span>'+(tags?'<span class="mc-tag">'+names.map(function(o,k){
+        return (k?', ':'')+'<span class="'+o.c+'">'+esc(o.n)+'</span>'; }).join('')+'</span>':'')+'</span>'+
       list.slice(0,3).map(function(t){ return '<span class="ev'+(calDone(t)?' x':'')+'">'+esc(t.title||tr('Без названия'))+'</span>'; }).join('')+
       (list.length>3?'<span class="mc-more">'+esc(tr('+{n} ещё',{n:list.length-3}))+'</span>':'')+
     '</button>';
@@ -1938,7 +1949,7 @@ function ddLabel(target,from){
 }
 function ddChips(sel){
   var base=fromISO(sel).getTime();
-  return S.ddays.map(function(x){ return {x:x,n:Math.round((fromISO(x.date).getTime()-base)/864e5)}; })
+  return S.ddays.filter(function(x){ return x.show!==false; }).map(function(x){ return {x:x,n:Math.round((fromISO(x.date).getTime()-base)/864e5)}; })
     .sort(function(a,b){ return (Math.abs(a.n)-Math.abs(b.n))||(b.n-a.n); })
     .map(function(o){ return '<span class="pl-dd'+(o.n===0?' dd-now':'')+'">'+esc(o.x.name)+' '+ddLabel(o.x.date,sel)+'</span>'; }).join('');
 }
@@ -1955,12 +1966,22 @@ function sxList(kind){
     '<button class="tb r strong" id="xAdd">'+tr('Добавить')+'</button></div>'+
     '<div class="sh-b">'+(items.length?'<div class="card sx-list">'+items.map(function(x){
       var meta=isD?sxDate(x.date)+' · '+ddLabel(x.date,todayISO()):sxDate(x.date,x.yearly)+(x.yearly?' · '+tr('Каждый год'):'');
-      return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(!isD&&x.red?' style="color:var(--sun)"':'')+'>'+esc(x.name)+'</span>'+
-        '<span class="sx-meta">'+esc(meta)+'</span></div>';
+      return '<div class="row" data-id="'+esc(x.id)+'"><span class="lbl"'+(isD?'':' style="color:var('+(x.red?'--sun':'--spc')+')"')+'>'+esc(x.name)+'</span>'+
+        '<span class="sx-meta">'+esc(meta)+'</span>'+
+        (isD?'<label class="sw sx-show" title="'+esc(tr('Показывать на странице дня'))+'"><input type="checkbox" aria-label="'+esc(tr('Показывать на странице дня'))+'"'+(x.show!==false?' checked':'')+'><i></i></label>':'')+
+        '</div>';
     }).join('')+'</div>':'<div class="sx-empty">'+tr('Пока пусто')+'</div>')+'</div>');
   $('#xClose',sh).addEventListener('click',closeSheet);
   $('#xAdd',sh).addEventListener('click',function(){ sxEdit(kind,null); });
   Array.prototype.forEach.call(sh.querySelectorAll('.sx-list .row'),function(r){
+    var swc=r.querySelector('.sx-show');
+    if(swc){
+      swc.addEventListener('click',function(e){ e.stopPropagation(); });
+      $('input',swc).addEventListener('change',function(){
+        var it=arr.filter(function(x){ return x.id===r.dataset.id; })[0];
+        if(it){ it.show=this.checked; save(); render(); }
+      });
+    }
     r.addEventListener('click',function(){
       var it=arr.filter(function(x){ return x.id===r.dataset.id; })[0];
       if(it) sxEdit(kind,it);
@@ -1968,14 +1989,14 @@ function sxList(kind){
   });
 }
 function sxEdit(kind,item){
-  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false};
+  var isD=kind==='d', isNew=!item, x=item||{name:'',date:MC.sel||todayISO(),yearly:false,red:false,show:true};
   var sh=openSheet(
     '<div class="sh-h"><button class="tb" id="xBack">'+tr('Отмена')+'</button><div class="t">'+(isD?'D-day':tr('Особый день'))+'</div>'+
     '<button class="tb r strong" id="xSave">'+tr('Готово')+'</button></div>'+
     '<div class="sh-b"><div class="card">'+
       '<div class="row"><span class="lbl">'+tr('Название')+'</span><input class="sx-in" id="xName" maxlength="40" autocomplete="off"></div>'+
       '<div class="row"><span class="lbl">'+(isD?tr('Целевая дата'):tr('Дата'))+'</span><input type="date" id="xDate"></div>'+
-      (isD?'':
+      (isD?'<div class="row"><span class="lbl">'+tr('Показывать на странице дня')+'</span><label class="sw"><input type="checkbox" id="xShow"'+(x.show!==false?' checked':'')+'><i></i></label></div>':
       '<div class="row"><span class="lbl">'+tr('Каждый год')+'</span><label class="sw"><input type="checkbox" id="xYear"'+(x.yearly?' checked':'')+'><i></i></label></div>'+
       '<div class="row"><span class="lbl">'+tr('Красный день')+'</span><label class="sw"><input type="checkbox" id="xRed"'+(x.red?' checked':'')+'><i></i></label></div>')+
     '</div>'+(isNew?'':'<button class="subtle" id="xDel" style="color:var(--red)">'+tr('Удалить')+'</button>')+'</div>');
@@ -1988,7 +2009,7 @@ function sxEdit(kind,item){
     var n=nm.value.trim(), d=dt.value;
     if(!n){ toast(tr('Введите название')); nm.focus(); return; }
     if(!ISO_RE.test(d)){ toast(tr('Укажите дату')); return; }
-    var o=isD?{name:n,date:d}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked};
+    var o=isD?{name:n,date:d,show:$('#xShow',sh).checked}:{name:n,date:d,yearly:$('#xYear',sh).checked,red:$('#xRed',sh).checked};
     if(isNew){ o.id=uid(); (isD?S.ddays:S.special).push(isD?normalizeDday(o):normalizeSpecial(o)); }
     else Object.keys(o).forEach(function(k){ item[k]=o[k]; });
     save(); render(); sxList(kind);
@@ -2088,8 +2109,8 @@ function renderPlanner(){
   for(i=list.length;i<Math.max(PL_MIN_LINES,list.length+1);i++) rows+=plEmptyHTML(i===list.length);
   var was=plRendering; plRendering=true;
   var wd=fromISO(MC.sel).getDay();
-  var redDay=!!HOL[MC.sel]||specialsOn(MC.sel).some(function(x){ return x.red; });
-  host.innerHTML='<div class="pl-dh"><div class="pl-date'+((wd===0||redDay)?' sun':(wd===6?' sat':''))+'" id="plDate">'+
+  var dc=dayColor(MC.sel), dcls=dc==='spc'?' spc':((dc==='red'||wd===0)?' sun':(wd===6?' sat':''));
+  host.innerHTML='<div class="pl-dh"><div class="pl-date'+dcls+'" id="plDate">'+
     esc(fromISO(MC.sel).toLocaleDateString(LOCALE,{year:'numeric',month:'long',day:'numeric',weekday:'long'}))+'</div>'+ddChips(MC.sel)+'</div>'+
     '<div class="pl">'+
     '<div class="pl-col"><div class="pl-h">'+tr('ЗАДАЧИ')+'</div><div class="pl-body" id="plTasks">'+rows+'</div></div>'+
