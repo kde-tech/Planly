@@ -1,7 +1,8 @@
 /* Planly · read-only data for home-screen widgets (Scriptable).
-   GET /api/widget?from=YYYY-MM-DD&to=YYYY-MM-DD      (at most 14 days)
+   GET /api/widget?from=YYYY-MM-DD&to=YYYY-MM-DD[&detail=YYYY-MM-DD]   (at most 42 days)
+       task titles only for 14 days from detail (default from); other days: counts (left, total) and marks
        Authorization: Bearer <widget key>              (never in the URL: a key in the query is ignored)
-   200 { v, from, to, days:[{date,color,names,tasks}], ranges, ddays }
+   200 { v, from, to, days:[{date,color,names,left,total,tasks}], ranges, ddays }
    401 (empty) unknown, revoked or missing key — nothing about the planner is returned
    The key can only read this slice: no writes, no deletes, no full document.  */
 import core from '../../server/widget-core.js';
@@ -21,7 +22,7 @@ export async function onRequestGet({ request, env }) {
   if (!code) return unauthorized();
 
   const url = new URL(request.url);
-  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'));
+  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'), url.searchParams.get('detail'));
   if (range.error) return json(range, 400);
 
   const raw = await env.PLANLY_SYNC.get('doc:' + code);

@@ -75,7 +75,7 @@ async function widgetRead(req, res, url) {
   const key = core.bearer(req.headers.authorization);
   const code = key ? readKeys().wk[await core.hashKey(key)] : null;
   if (!code) { res.writeHead(401, { 'cache-control': 'no-store', 'content-length': 0 }); return res.end(); }
-  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'));
+  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'), url.searchParams.get('detail'));
   if (range.error) return send(res, 400, range);
   send(res, 200, core.buildWidget(readDoc(code).doc, range));
 }

@@ -2,19 +2,24 @@
 // These must be at the very top of the file. Do not edit.
 // icon-color: brown; icon-glyph: calendar-alt;
 
-/* to do planner · 홈 화면 위젯 (Scriptable, iPhone · iPad)
+/* to do planner · 홈 화면 · 잠금 화면 위젯 (Scriptable, iPhone · iPad) — 이 파일 하나로 모든 종류를 만든다
 
-   위젯 편집 → Parameter 칸에 적는 값
-     day   하루 위젯 (큰 크기, 아이패드는 더 큰 크기도)   ← 비워 두면 day
-     week  주간 위젯 (중간 크기, 큰 크기면 4칸씩 두 줄)
-     dday  D-day 위젯 (작은 크기 · 중간 크기)
+   위젯 편집 → Parameter 칸에 적는 값 (비워 두면 main glass)
+     main glass  메인 글자 위젯 (큰 크기): 위쪽 절반 이번 달 달력, 아래쪽 절반 오늘의 TASKS · TIME TABLE
+     main        같은 배치의 그림 위젯 (큰 크기, 기본 모양 홈 화면용 진주빛 디자인)
+     lock        잠금 화면 위젯: 직사각형 = 오늘 날짜 · 이름 · 남은 할 일 두 개, 원형 = 남은 개수,
+                 시계 위 한 줄 = "할 일 N개 · 다음 …". 홈 화면 크기에 넣으면 같은 내용을 큰 글자로
+                 (잠금 화면 크기에 놓으면 Parameter와 상관없이 lock)
+     day         하루 위젯 (큰 크기, 아이패드는 더 큰 크기도)
+     week        주간 위젯 (중간 크기, 큰 크기면 4칸씩 두 줄)
+     dday        D-day 위젯 (작은 크기 · 중간 크기)
+     day glass · week glass · dday glass   위 세 가지의 글자 위젯
+
+   glass와 lock은 그림(DrawContext · addImage · backgroundImage) 없이 addStack · addText만 쓴다.
+   배경을 비워 두어 아이폰의 투명·색조 모양이 그대로 보이고, 색 대신 굵기 · 크기 · 투명도 · 기호로 구분한다.
 
    위젯 키는 이 파일에 적지 않는다. Scriptable 앱에서 이 스크립트를 한 번 실행하면
    키를 물어보고 iPhone Keychain에 저장한다. 키는 앱 설정 → 위젯에서 만든다(읽기 전용).
-
-   투명 홈 화면용 글자 위젯: 위 값 뒤에 glass를 함께 적는다
-     day glass · week glass · dday glass
-     그림 없이 글자와 테두리 칸만 쓴다. 배경을 비워 두어 아이폰의 투명·색조 모양이 그대로 보인다.
 
    그림 위젯은 DrawContext로 그린다(볼록한 카드, 모눈, 색칠된 칸은 텍스트 쌓기로는 안 된다).
    그림은 배경(backgroundImage)이 아니라 내용(addImage)으로 넣는다. 아이폰 홈 화면이 투명·색조 모양이면
@@ -29,6 +34,8 @@ const FRESH_MIN = 10;          // 위젯: 이보다 최근에 받은 응답이 �
 const TIMEOUT_S = 8;           // 네트워크 타임아웃 (초)
 const RENDER_FLAG = 'planly-widget-rendering';   // 그리는 동안만 있는 파일: 남아 있으면 지난번에 그리다 멈춘 것
 const X2_FILE = 'planly-widget-x2';              // 있으면 respectScreenScale 대신 2배 고정으로 그린다
+const LITE_FILE = 'planly-widget-lite';          // 있으면 글자 위젯을 스택 수를 더 줄여 만든다
+const MAIN_CACHE_FILE = 'planly-widget-cache-main.json';   // main 위젯: 이번 달 달력(최대 42일) 응답
 const DAYS_AHEAD = 7;          // 오늘 + 7일 = 8칸 (주간 위젯), 세 위젯이 같은 응답과 캐시를 함께 쓴다
 
 /* ---------- 앱과 같은 색 (src/app.html의 진주빛 테마) ---------- */
@@ -319,6 +326,11 @@ function drawDay(ctx, T, W, H, data, today, fam) {
   const top = y, bottom = H - pad - 2 * u, ch = bottom - top;
   const ttW = small ? 0 : Math.round(Math.min(Math.max((W - pad * 2 - gap) * 0.38, 118 * u), 320 * u));
   const tkW = W - pad * 2 - (small ? 0 : gap + ttW);
+  drawPlanner(ctx, T, u, pad, top, tkW, ttW, gap, ch, day.tasks || [], small);
+}
+
+/* TASKS 카드와 TIME TABLE 카드 (하루 위젯 · 메인 위젯이 함께 쓴다). pad = 왼쪽 x, top = 위쪽 y */
+function drawPlanner(ctx, T, u, pad, top, tkW, ttW, gap, ch, tasks, small) {
   const R = Math.round(24 * u);
   convex(ctx, T, 'card', pad, top, tkW, ch, R, { u });
   if (!small) convex(ctx, T, 'card', pad + tkW + gap, top, ttW, ch, R, { u });
@@ -334,7 +346,6 @@ function drawDay(ctx, T, W, H, data, today, fam) {
   const bTop = top + 4 * u + hh + 1, bBot = top + ch - 9 * u, bH = bBot - bTop;
 
   // ----- TASKS: 줄 · 점 · 내용 · 시간 · 둥근 체크
-  const tasks = day.tasks || [];
   const N = Math.max(3, Math.floor(bH / (22 * u))), lh = bH / N;
   const show = tasks.length > N ? tasks.slice(0, N - 1) : tasks.slice();
   const x0 = pad + ip, x1 = pad + tkW - ip;
@@ -544,6 +555,77 @@ function drawDday(ctx, T, W, H, data, today, fam) {
   });
 }
 
+/* ---------- 이번 달 달력: 6주까지 (main 위젯) ---------- */
+function monthGrid(today) {
+  const d = fromISO(today), first = new Date(d.getFullYear(), d.getMonth(), 1);
+  const dim = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const weeks = Math.ceil((first.getDay() + dim) / 7);
+  const from = addDays(isoOf(first), -first.getDay());
+  return { from, to: addDays(from, weeks * 7 - 1), weeks, year: d.getFullYear(), month: d.getMonth() };
+}
+/* 칸에 붙일 표시: 특별한 날 ★ · 마감일 ! · 남은 할 일 • (기간은 배경, 공휴일은 굵은 숫자) */
+function calMarks(day) {
+  const names = day.names || [];
+  return {
+    hol: names.some(o => o.h),
+    spc: names.some(o => o.c !== 'due' && !o.h && !o.r),
+    due: names.some(o => o.c === 'due'),
+    left: day.left != null ? day.left : (day.tasks || []).filter(t => !t.x).length
+  };
+}
+const rangeAt = (data, iso) => (data.ranges || []).find(x => x.from <= iso && iso <= x.to);
+
+/* ================= main: 메인 위젯 (그림, 큰 크기) =================
+   위쪽 절반: 이번 달 달력 카드, 아래쪽 절반: TASKS 카드(58%) · TIME TABLE 카드(42%) */
+function drawMain(ctx, T, W, H, data, today, fam) {
+  const u = Math.max(0.8, Math.min(W / 338, H / 354, 1.25)), pad = Math.round(10 * u), gap = Math.round(6 * u);
+  const iw = W - pad * 2, topH = Math.round((H - pad * 2 - gap) / 2), top2 = pad + topH + gap, ch = H - pad - top2;
+  const g = monthGrid(today);
+  convex(ctx, T, 'card', pad, pad, iw, topH, Math.round(20 * u), { u });
+  // 머리: 2026년 12월 · 가장 가까운 D-day 칩
+  const ip = 10 * u, hx = pad + ip, hw = iw - ip * 2, hS = 14 * u, hH = 22 * u, hy = pad + 6 * u;
+  text(ctx, g.year + '년 ' + (g.month + 1) + '월', hx + 2 * u, hy + (hH - hS * 1.2) / 2, hw * 0.55, hS, T.text, { w: 's' });
+  const dd = sortedDdays(data, today)[0];
+  if (dd) {
+    const cs = 10 * u, chh = 19 * u, label = dd.n + ' ' + ddLabel(dd.d), cw = Math.min(tw(label, cs, 's') + chh * 0.95, hw * 0.45);
+    ddChip(ctx, T, hx + hw - cw, hy + (hH - chh) / 2, cw, chh, label, dd.d, cs, u);
+  }
+  // 요일 줄
+  const wdS = 8.5 * u, wdY = hy + hH + 2 * u, colW = hw / 7;
+  for (let i = 0; i < 7; i++) text(ctx, WD[i], hx + i * colW, wdY, colW, wdS, i === 0 ? T.sun : i === 6 ? T.sat : T.text2, { w: 'm', align: 'c', nofit: true });
+  // 날짜 칸: 남은 높이를 주 수로 나눠 꽉 채운다
+  const gy = wdY + wdS * 1.3 + 1 * u, gBot = pad + topH - 6 * u, rowH = (gBot - gy) / g.weeks;
+  const numS = Math.min(11.5 * u, rowH * 0.5), mS = Math.min(7.5 * u, rowH * 0.3);
+  for (let i = 0; i < g.weeks * 7; i++) {
+    const iso = addDays(g.from, i), d = fromISO(iso), wd = d.getDay(), day = dayOf(data, iso), m = calMarks(day);
+    const cx = hx + (i % 7) * colW, cy = gy + Math.floor(i / 7) * rowH, inM = d.getMonth() === g.month;
+    const rg = rangeAt(data, iso);
+    if (rg) {   // 기간: 칸을 잇는 띠, 시작과 끝(또는 줄의 끝)만 둥글다
+      const st = rg.from === iso || wd === 0, en = rg.to === iso || wd === 6, rad = (rowH - 3 * u) / 2;
+      fillRR(ctx, cx + (st ? 1 * u : 0), cy + 1.5 * u, colW - (st ? 1 * u : 0) - (en ? 1 * u : 0), rowH - 3 * u, 0,
+        inM ? (rg.red ? T.bandRed : T.band) : [rg.red ? T.bandRed : T.band, 0.5], [st ? rad : 0, en ? rad : 0, en ? rad : 0, st ? rad : 0]);
+    }
+    if (iso === today) convex(ctx, T, 'cell', cx + 1.5 * u, cy + 1 * u, colW - 3 * u, rowH - 2 * u, 8 * u, { u: u * 0.5, today: true });
+    const red = m.hol || wd === 0 || day.color === 'red';
+    const col = day.color === 'spc' ? T.spc : red ? T.sun : wd === 6 ? T.sat : T.text;
+    const fade = c => inM ? c : [Array.isArray(c) ? c[0] : c, 0.4];
+    const marks = [];
+    if (m.spc) marks.push(['★', T.spc]);
+    if (m.due) marks.push(['!', T.due]);
+    if (m.left) marks.push(['•', T.text2]);
+    const block = numS * 1.2 + (marks.length ? mS * 1.1 : 0), ty = cy + (rowH - block) / 2;
+    text(ctx, String(d.getDate()), cx, ty, colW, numS, fade(col), { w: red ? 'b' : 'm', align: 'c', nofit: true });
+    if (marks.length) {
+      const ws = marks.map(x => tw(x[0], mS, 'b')), tot = ws.reduce((a, b) => a + b, 0) + (marks.length - 1) * 1.5 * u;
+      let mx = cx + (colW - tot) / 2;
+      marks.forEach((x, k) => { text(ctx, x[0], mx, ty + numS * 1.15, ws[k] + 1, mS, fade(x[1]), { w: 'b', nofit: true }); mx += ws[k] + 1.5 * u; });
+    }
+  }
+  // 아래: 오늘의 TASKS · TIME TABLE
+  const tkW = Math.round((iw - gap) * 0.58), ttW = iw - gap - tkW;
+  drawPlanner(ctx, T, u, pad, top2, tkW, ttW, gap, ch, dayOf(data, today).tasks || [], false);
+}
+
 /* ---------- 안내 문구 (키 없음 · 연결 안 됨) ---------- */
 function drawMessage(ctx, T, W, H, title, msg) {
   const u = Math.max(0.8, Math.min(H / 158, W / 158, 1.3)), pad = Math.round(11 * u);
@@ -565,7 +647,9 @@ function glassStyle() {
     ink: Color.dynamic(new Color('#1C1C1E'), new Color('#FFFFFF')),
     // 테두리: 다크·투명·색조 모양에서는 흰색 0.6. 기본(밝은) 모양의 흰 바탕에서는 흰 테두리가 안 보이므로 회색 0.6
     // (색조 모양에서는 색이 테마 색으로 바뀌고 투명도 0.6만 남아서 어느 쪽이든 같은 굵기로 보인다)
-    border: Color.dynamic(new Color('#8E8E93', 0.6), new Color('#FFFFFF', 0.6))
+    border: Color.dynamic(new Color('#8E8E93', 0.6), new Color('#FFFFFF', 0.6)),
+    card: Color.dynamic(new Color('#8E8E93', 0.5), new Color('#FFFFFF', 0.5)),     // main glass 카드 테두리
+    fill: a => Color.dynamic(new Color('#8E8E93', a), new Color('#FFFFFF', a))     // 흰색 반투명 칸 · 선
   };
   return G;
 }
@@ -719,9 +803,275 @@ function glassDday(w, fam, data, today) {
   w.addSpacer();
 }
 
-function makeGlass(kind, fam, r, today) {
+/* ================= main glass: 메인 글자 위젯 (큰 크기) =================
+   위쪽 절반: 이번 달 달력, 아래쪽 절반: TASKS(58%) · TIME TABLE(42%). addStack · addText만 쓴다.
+   스택 수를 줄이려고: 달력 칸은 오늘만 테두리, 타임테이블의 빈 칸 · 빈 줄은 스택 대신 고정 길이 spacer,
+   한 줄 안에서 이어지는 같은 할 일은 스택 하나. 지난번에 그리다 멈췄으면(lite) 할 일 사이 가로선도 뺀다. */
+const MAIN_GAP = 6;
+function gCard(parent, w, h, pad) {
+  const c = parent.addStack();
+  c.size = new Size(w, h);
+  c.layoutVertically();
+  c.cornerRadius = 16;
+  c.borderWidth = 1;
+  c.borderColor = glassStyle().card;
+  c.setPadding(pad, pad, pad, pad);
+  return c;
+}
+function glassMain(w, fam, data, today, lite) {
+  const sz = widgetSize(fam);
+  const iw = Math.floor(sz.w - GPAD * 2) - 1, ih = Math.floor(sz.h - GPAD * 2) - 1;
+  const topH = Math.floor((ih - MAIN_GAP) / 2), botH = ih - MAIN_GAP - topH;
+  w.spacing = MAIN_GAP;
+  glassCalendar(w, iw, topH, data, today);
+  const bottom = w.addStack();
+  bottom.layoutHorizontally();
+  bottom.spacing = MAIN_GAP;
+  bottom.size = new Size(iw, botH);
+  const tkW = Math.floor((iw - MAIN_GAP) * 0.58), ttW = iw - MAIN_GAP - tkW;
+  const day = dayOf(data, today);
+  glassTasks(bottom, tkW, botH, day.tasks || [], lite);
+  glassTimeTable(bottom, ttW, botH, day.tasks || []);
+}
+function glassCalendar(parent, W, H, data, today) {
+  const S = glassStyle(), P = 6, g = monthGrid(today);
+  const cal = gCard(parent, W, H, P);
+  cal.centerAlignContent();
+  const cw = Math.floor((W - P * 2) / 7), rw = cw * 7;
+  const headH = 17, wdH = 11, gapH = 1;
+  // 머리: 2026년 12월 · 가장 가까운 D-day 칩
+  const hd = cal.addStack();
+  hd.size = new Size(rw, headH);
+  hd.layoutHorizontally(); hd.centerAlignContent();
+  hd.addSpacer(2);
+  gText(hd, g.year + '년 ' + (g.month + 1) + '월', 12.5, { w: 'b', min: 0.7 });
+  hd.addSpacer();
+  const dd = sortedDdays(data, today)[0];
+  if (dd) {
+    const chip = hd.addStack();
+    chip.borderWidth = 1; chip.borderColor = S.card; chip.cornerRadius = 8; chip.setPadding(1, 6, 1, 6);
+    gText(chip, dd.n + ' ' + ddLabel(dd.d), 9.5, { w: 's', min: 0.6 });
+  }
+  cal.addSpacer(gapH);
+  // 요일 줄
+  const wr = cal.addStack();
+  wr.layoutHorizontally();
+  for (let i = 0; i < 7; i++) {
+    const c = wr.addStack();
+    c.size = new Size(cw, wdH); c.centerAlignContent();
+    gText(c, WD[i], 8.5, { w: i === 0 ? 'b' : 'm', op: 0.7, min: 0.6 });
+  }
+  // 날짜 줄: 남은 높이를 주 수로 나눠 꽉 채운다
+  const rowH = Math.floor((H - P * 2 - headH - gapH - wdH) / g.weeks * 10) / 10;
+  const numS = Math.min(11.5, rowH * 0.56), mS = Math.max(6, Math.min(8, rowH * 0.36));
+  for (let wk = 0; wk < g.weeks; wk++) {
+    const row = cal.addStack();
+    row.layoutHorizontally();
+    for (let c = 0; c < 7; c++) {
+      const iso = addDays(g.from, wk * 7 + c), d = fromISO(iso), day = dayOf(data, iso), m = calMarks(day);
+      const inM = d.getMonth() === g.month, isToday = iso === today;
+      const cell = row.addStack();
+      cell.size = new Size(cw, rowH);
+      cell.layoutHorizontally(); cell.centerAlignContent();
+      if (isToday) {
+        cell.borderWidth = 2; cell.borderColor = S.border; cell.cornerRadius = 8; cell.backgroundColor = S.fill(0.35);
+      } else if (rangeAt(data, iso)) {
+        cell.backgroundColor = S.fill(0.25);
+      }
+      const red = m.hol || c === 0 || day.color === 'red';
+      const op = inM ? 1 : 0.35;
+      gText(cell, String(d.getDate()), numS, { w: red ? 'b' : 'r', op, min: 0.6 });
+      const mk = (m.spc ? '★' : '') + (m.due ? '!' : '') + (m.left ? '•' : '');
+      if (mk) { cell.addSpacer(1); gText(cell, mk, mS, { w: 'b', op: inM ? 0.9 : 0.35, min: 0.5 }); }
+    }
+  }
+}
+function glassTasks(parent, W, H, tasks, lite) {
+  const S = glassStyle(), P = 7, card = gCard(parent, W, H, P);
+  const iw = W - P * 2, ih = H - P * 2, labH = 11;
+  const lab = card.addStack();
+  lab.size = new Size(iw, labH); lab.layoutHorizontally(); lab.centerAlignContent();
+  gText(lab, 'TASKS', 7.5, { w: 's', op: 0.7, min: 1 });
+  lab.addSpacer();
+  card.addSpacer(2);
+  const avail = ih - labH - 2, lineH = lite ? 0 : 1, rowMin = 15;
+  const N = Math.max(2, Math.floor((avail + lineH) / (rowMin + lineH)));
+  const rowH = Math.floor((avail - lineH * (N - 1)) / N * 10) / 10, fs = Math.min(10.5, rowH * 0.66);
+  const show = tasks.length > N ? tasks.slice(0, N - 1) : tasks;
+  for (let i = 0; i < N; i++) {
+    if (i > 0 && lineH) {
+      const ln = card.addStack();
+      ln.size = new Size(iw, 1); ln.backgroundColor = S.fill(0.35);
+      ln.addSpacer();
+    }
+    const r = card.addStack();
+    r.size = new Size(iw, rowH);
+    r.layoutHorizontally(); r.centerAlignContent();
+    const t = show[i];
+    if (t) {
+      const done = !!t.x;
+      gText(r, t.t || '제목 없음', fs, { w: done ? 'r' : 's', dim: done });
+      r.addSpacer(4);
+      r.addSpacer();
+      if (t.s != null) { gText(r, clock(t.s), fs - 2.5, { w: 'm', dim: done, op: 0.75, min: 0.8 }); r.addSpacer(4); }
+      gText(r, done ? '✓' : '○', fs, { w: done ? 'r' : 'b', dim: done, min: 1 });
+    } else if (i === N - 1 && tasks.length > N) {
+      gText(r, '+' + (tasks.length - show.length) + '개', fs, { w: 'm', op: 0.75 });
+      r.addSpacer();
+    } else {
+      r.addSpacer();                        // 빈 줄: 높이만 맞춘다
+    }
+  }
+}
+function glassTimeTable(parent, W, H, tasks) {
+  const S = glassStyle(), P = 7, card = gCard(parent, W, H, P);
+  const iw = W - P * 2, ih = H - P * 2, labH = 11;
+  const lab = card.addStack();
+  lab.size = new Size(iw, labH); lab.layoutHorizontally(); lab.centerAlignContent();
+  lab.addSpacer();
+  gText(lab, 'TIME TABLE', 7.5, { w: 's', op: 0.7, min: 0.8 });
+  card.addSpacer(2);
+  // 오전 6시부터 자정까지 18줄. 자정 이후 일정이 있는 날만 그 시간까지 (최대 오전 6시)
+  const FROM = 6 * 60, plStart = s => s < FROM ? s + 1440 : s;
+  const timed = tasks.filter(t => t.s != null);
+  let TO = 24 * 60;
+  timed.forEach(t => { TO = Math.max(TO, Math.min(30 * 60, Math.ceil((plStart(t.s) + (t.e - t.s)) / 60) * 60)); });
+  const rows = (TO - FROM) / 60, bodyH = ih - labH - 2, rowH = bodyH / rows;
+  const hrW = 12, gw = iw - hrW - 2, cellW = gw / 6;
+  const body = card.addStack();
+  body.layoutHorizontally();
+  body.size = new Size(iw, bodyH);
+  // 시간 숫자: 6 · 9 · 12 · 3 · 6 · 9시에만 (줄이 얇아서 매 시간 적으면 겹친다)
+  const hc = body.addStack();
+  hc.layoutVertically();
+  hc.size = new Size(hrW, bodyH);
+  let y = 0;
+  for (let r = 0; r < rows; r++) {
+    if ((FROM / 60 + r) % 3) continue;
+    const top = r * rowH - rowH * 0.5, hgt = rowH * 2;      // 줄보다 조금 넉넉한 칸에 가운데 맞춤
+    const t0 = Math.max(0, top);
+    if (t0 > y) hc.addSpacer(t0 - y);
+    const s = hc.addStack();
+    const h2 = Math.min(hgt - (t0 - top), bodyH - t0);
+    s.size = new Size(hrW, h2); s.centerAlignContent();
+    gText(s, String(((FROM / 60 + r) % 12) || 12), Math.min(7.5, rowH * 1.1), { w: 'm', op: 0.7, min: 0.5 });
+    y = t0 + h2;
+  }
+  hc.addSpacer();
+  body.addSpacer(1);
+  const dv = body.addStack();
+  dv.size = new Size(1, bodyH); dv.backgroundColor = S.fill(0.35);
+  dv.addSpacer();
+  body.addSpacer(1);
+  // 10분 칸마다 어느 할 일인지 (겹치면 먼저 오는 일)
+  const slot = [];
+  timed.forEach((t, j) => {
+    let s = plStart(t.s), e = s + (t.e - t.s);
+    s = Math.max(FROM, Math.floor(s / 10) * 10); e = Math.min(TO, Math.ceil(e / 10) * 10);
+    for (let m = s; m < e; m += 10) { const k = (m - FROM) / 10; if (slot[k] == null) slot[k] = j; }
+  });
+  const ALPHA = [0.30, 0.45, 0.60];
+  const grid = body.addStack();
+  grid.layoutVertically();
+  grid.size = new Size(gw, bodyH);
+  let empty = 0;
+  const flush = () => { if (empty) { grid.addSpacer(empty * rowH); empty = 0; } };
+  for (let r = 0; r < rows; r++) {
+    const cells = [0, 1, 2, 3, 4, 5].map(c => slot[r * 6 + c]);
+    if (cells.every(v => v == null)) { empty++; continue; }   // 빈 줄: 스택 없이 높이만
+    flush();
+    const rs = grid.addStack();
+    rs.layoutHorizontally(); rs.centerAlignContent();
+    rs.size = new Size(gw, rowH);
+    for (let c = 0; c < 6;) {
+      let n = 1;
+      while (c + n < 6 && cells[c + n] === cells[c]) n++;
+      if (cells[c] == null) rs.addSpacer(n * cellW);
+      else {
+        const b = rs.addStack();                               // 이어지는 같은 할 일은 스택 하나
+        b.size = new Size(Math.max(1, n * cellW - 1), Math.max(1, rowH - 0.6));
+        b.backgroundColor = S.fill(ALPHA[cells[c] % 3]);
+        b.cornerRadius = Math.min(2, rowH / 3);
+        b.addSpacer();
+        rs.addSpacer(1);
+      }
+      c += n;
+    }
+  }
+  flush();
+}
+
+/* ================= lock: 잠금 화면 위젯 (글자만) =================
+   Parameter가 lock이거나 잠금 화면 크기(accessoryRectangular · accessoryCircular · accessoryInline)일 때.
+   오늘 하루만: 테두리 칸 · 배경 · 그림 없이 addText(와 줄 맞춤용 addStack)만 쓴다.
+   홈 화면 크기에 lock을 넣으면 같은 내용을 글자만 키워서 보여 준다. */
+function lockInfo(data, today) {
+  const day = dayOf(data, today), names = day.names || [];
+  const nm = names.find(o => o.c !== 'due' && !o.h) || names.find(o => o.h) || names.find(o => o.c === 'due');
+  const tasks = day.tasks || [], left = byTime(tasks.filter(t => !t.x));
+  const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+  const next = left.find(t => t.s != null && (t.e != null ? t.e : t.s) > nowMin) || left[0] || null;
+  return { name: nm ? nm.n : '', total: tasks.length, left, next };
+}
+const lockLine = t => (t.s != null ? clock(t.s) + ' ' : '○ ') + (t.t || '제목 없음');
+function lockText(st, s, size, w, home) {
+  const t = st.addText(String(s));
+  t.font = gFont(size, w);
+  if (home) t.textColor = glassStyle().ink;     // 잠금 화면은 아이폰이 색을 정한다
+  t.lineLimit = 1;
+  t.minimumScaleFactor = 0.6;
+  return t;
+}
+function makeLock(fam, r, today) {
+  const w = new ListWidget();
+  const home = !String(fam || '').startsWith('accessory');
+  const dt = fromISO(today), head = (dt.getMonth() + 1) + '/' + dt.getDate() + ' ' + WD[dt.getDay()];
+  if (!r.data) {
+    if (fam === 'accessoryInline' || fam === 'accessoryCircular') lockText(w, fam === 'accessoryInline' ? r.title : '!', 12, 'b', home);
+    else { lockText(w, r.title, 13, 'b', home); lockText(w, r.msg, 11, 'r', home); }
+    return w;
+  }
+  const L = lockInfo(r.data, today), n = L.left.length;
+  if (fam === 'accessoryInline') {
+    // 시계 위 한 줄: 할 일 N개 · 다음 10:00 수학 문제
+    lockText(w, n ? '할 일 ' + n + '개' + (L.next ? ' · 다음 ' + lockLine(L.next).replace(/^○ /, '') : '')
+                  : (L.total ? '✓ 모두 완료' : '오늘 할 일 없음'), 12, 'm', false);
+    return w;
+  }
+  if (fam === 'accessoryCircular') {
+    // 원형: 남은 할 일 개수를 크게, 그 아래 작게 "할 일"
+    w.addSpacer();
+    const a = w.addStack(); a.addSpacer(); lockText(a, L.total && !n ? '✓' : String(n), 22, 'b', false); a.addSpacer();
+    const b = w.addStack(); b.addSpacer(); lockText(b, '할 일', 9, 'm', false); b.addSpacer();
+    w.addSpacer();
+    return w;
+  }
+  // 직사각형 (홈 화면 크기면 글자만 키운다)
+  const k = home ? (fam === 'small' ? 1.25 : fam === 'medium' ? 1.5 : 2) : 1;
+  if (home) w.setPadding(14, 14, 14, 14);
+  w.spacing = home ? 4 * k : 1;
+  const s1 = 14 * k, s2 = 12.5 * k;
+  lockText(w, head + ' ' + (L.name || '남은 할 일 ' + n + '개'), s1, 'b', home);
+  if (!L.total) lockText(w, '오늘 할 일 없음', s2, 'r', home);
+  else if (!n) lockText(w, '✓ 모두 완료', s2, 'r', home);
+  else {
+    const show = L.left.slice(0, 2);
+    show.forEach((t, i) => {
+      const row = w.addStack();
+      row.layoutHorizontally(); row.centerAlignContent();
+      lockText(row, lockLine(t), s2, 'r', home);
+      if (i === show.length - 1 && n > show.length) { row.addSpacer(4); lockText(row, '+' + (n - show.length), s2, 'm', home); }
+      row.addSpacer();
+    });
+  }
+  if (home) w.addSpacer();
+  return w;
+}
+
+function makeGlass(kind, fam, r, today, lite) {
   const w = glassBase();
   if (!r.data) glassMessage(w, r.title, r.msg);
+  else if (kind === 'main') glassMain(w, fam, r.data, today, lite);
   else if (kind === 'week') glassWeek(w, fam, r.data, today);
   else if (kind === 'dday') glassDday(w, fam, r.data, today);
   else glassDay(w, fam, r.data, today);
@@ -746,18 +1096,27 @@ function errorWidget(e) {
   return w;
 }
 
-/* ---------- 서버에서 읽기. 위젯은 최근 응답(캐시)을 먼저 쓰고, 실패하면 마지막으로 받아 둔 내용 ---------- */
+/* ---------- 서버에서 읽기. 위젯은 최근 응답(캐시)을 먼저 쓰고, 실패하면 마지막으로 받아 둔 내용 ----------
+   day · week · dday: 오늘부터 8일 (세 위젯이 캐시를 함께 쓴다)
+   main: 이번 달 달력 6주까지 (최대 42일, 할 일 제목은 오늘부터 14일만 오고 나머지 날은 개수만 온다) */
 function docPath(name) {
   const fm = FileManager.local();
   return fm.joinPath(fm.documentsDirectory(), name);
 }
-const cachePath = () => docPath(CACHE_FILE);
-function readCache() {
-  try { const fm = FileManager.local(), p = cachePath(); return fm.fileExists(p) ? JSON.parse(fm.readString(p)) : null; }
+function rangeFor(kind, today) {
+  if (kind === 'main') { const g = monthGrid(today); return { from: g.from, to: g.to, file: MAIN_CACHE_FILE }; }
+  return { from: today, to: addDays(today, DAYS_AHEAD), file: CACHE_FILE };
+}
+function readCache(file) {
+  try { const fm = FileManager.local(), p = docPath(file); return fm.fileExists(p) ? JSON.parse(fm.readString(p)) : null; }
   catch (e) { return null; }
 }
-async function load(key, today) {
-  const url = SERVER + '/api/widget?from=' + today + '&to=' + addDays(today, DAYS_AHEAD);
+function removeFiles(names) {
+  const fm = FileManager.local();
+  names.forEach(n => { try { if (fm.fileExists(docPath(n))) fm.remove(docPath(n)); } catch (e) {} });
+}
+async function load(key, today, rg) {
+  const url = SERVER + '/api/widget?from=' + rg.from + '&to=' + rg.to + '&detail=' + today;
   let status = 0;
   try {
     const req = new Request(url);
@@ -767,88 +1126,92 @@ async function load(key, today) {
     status = (req.response && req.response.statusCode) || 0;
     if (status === 200) {
       const data = JSON.parse(body);
-      try { FileManager.local().writeString(cachePath(), JSON.stringify({ at: Date.now(), from: today, data })); } catch (e) {}
+      try { FileManager.local().writeString(docPath(rg.file), JSON.stringify({ at: Date.now(), from: rg.from, today, data })); } catch (e) {}
       return { data };
     }
   } catch (e) { status = status || -1; }
   if (status === 401) {
-    try { const fm = FileManager.local(); if (fm.fileExists(cachePath())) fm.remove(cachePath()); } catch (e) {}
+    removeFiles([CACHE_FILE, MAIN_CACHE_FILE]);
     return { title: '위젯 키를 확인해 주세요', msg: '키가 새로 만들어졌거나 삭제됐어요. Scriptable에서 이 스크립트를 실행해 새 키를 넣어 주세요.' };
   }
-  const c = readCache();
+  const c = readCache(rg.file);
   if (c && c.data) return { data: c.data, stale: true };
   return { title: '불러오지 못했어요', msg: '인터넷 연결을 확인해 주세요. 15분쯤 뒤에 다시 시도해요.' };
 }
-async function getData(today) {
+async function getData(today, kind) {
   const key = Keychain.contains(KEY_NAME) ? Keychain.get(KEY_NAME) : '';
   if (!key) return { title: '위젯 키가 필요해요', msg: 'Scriptable 앱에서 이 스크립트를 한 번 실행하고, 앱 설정 → 위젯에서 만든 키를 붙여 넣어 주세요.' };
+  const rg = rangeFor(kind, today);
   if (config.runsInWidget) {
     // 캐시 먼저: 오늘 날짜로 최근에 받은 응답이 있으면 네트워크 없이 바로 그린다
-    const c = readCache();
-    if (c && c.data && c.from === today && Date.now() - (c.at || 0) < FRESH_MIN * 60 * 1000) return { data: c.data };
+    const c = readCache(rg.file);
+    if (c && c.data && c.from === rg.from && (c.today || c.from) === today && Date.now() - (c.at || 0) < FRESH_MIN * 60 * 1000) return { data: c.data };
   }
-  return await load(key, today);
+  return await load(key, today, rg);
 }
 
 function parseParam(p) {
-  const words = String(p || '').trim().toLowerCase().split(/[\s,]+/);
-  const kind = words.includes('week') ? 'week' : words.includes('dday') ? 'dday' : 'day';
-  return { kind, glass: words.includes('glass') };
+  const words = String(p || '').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!words.length) return { kind: 'main', glass: true };            // 비어 있으면 main glass
+  const kind = ['lock', 'main', 'week', 'dday', 'day'].find(k => words.includes(k)) || 'main';
+  return { kind, glass: kind === 'lock' || words.includes('glass') };
 }
 function render(kind, fam, data, today, dark, msg, x2) {
   const T = dark ? DARK : LIGHT, sz = widgetSize(fam), ctx = mk(sz.w, sz.h, x2);
   if (!data) drawMessage(ctx, T, sz.w, sz.h, msg.title, msg.msg);
+  else if (kind === 'main') drawMain(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'week') drawWeek(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'dday') drawDday(ctx, T, sz.w, sz.h, data, today, fam);
   else drawDay(ctx, T, sz.w, sz.h, data, today, fam);
   return ctx.getImage();
 }
-/* 위젯에서 그리기: 화면 배율로 그리다 메모리 한도로 멈추면 다음 실행부터 2배 고정으로 그린다.
-   (메모리 초과는 catch로 잡히지 않아서, 그리는 동안 표시 파일을 두고 다음 실행에서 남아 있는지 본다) */
-function renderSafe(kind, fam, data, today, dark, msg) {
-  if (!config.runsInWidget) return render(kind, fam, data, today, dark, msg, false);
-  const fm = FileManager.local(), flag = docPath(RENDER_FLAG), x2f = docPath(X2_FILE);
-  const mark = () => { try { fm.writeString(x2f, '2'); } catch (e) {} };
-  const unflag = () => { try { if (fm.fileExists(flag)) fm.remove(flag); } catch (e) {} };
-  let x2 = fm.fileExists(x2f);
-  if (!x2 && fm.fileExists(flag)) { x2 = true; mark(); }
-  try { fm.writeString(flag, String(Date.now())); } catch (e) {}
-  let img;
-  try { img = render(kind, fam, data, today, dark, msg, x2); }
+/* 화면 배율로 그리다 오류가 나면 2배 고정으로 한 번 더 */
+function renderSafe(kind, fam, data, today, dark, msg, x2) {
+  try { return render(kind, fam, data, today, dark, msg, x2); }
   catch (e) {
-    if (x2) { unflag(); throw e; }
-    img = render(kind, fam, data, today, dark, msg, true);
-    mark();
+    if (x2) throw e;
+    const img = render(kind, fam, data, today, dark, msg, true);
+    try { FileManager.local().writeString(docPath(X2_FILE), '2'); } catch (e2) {}
+    return img;
   }
-  unflag();
-  return img;
 }
 async function makeWidget(kind, fam, glass) {
   const today = isoOf(new Date());
-  const r = await getData(today);
-  let w;
-  if (glass) w = makeGlass(kind, fam, r, today);
-  else {
-    const dark = Device.isUsingDarkAppearance(), T = dark ? DARK : LIGHT, sz = widgetSize(fam);
-    w = new ListWidget();
-    w.setPadding(0, 0, 0, 0);
-    // 배경색은 따로: 기본 모양에서는 이 그라데이션이 보이고, 투명·색조 모양에서는 아이폰이 지운다
-    w.backgroundColor = new Color(T.bg[1][0]);
-    const g = new LinearGradient();
-    g.colors = T.bg.map(s => new Color(s[0]));
-    g.locations = T.bg.map(s => s[1]);
-    g.startPoint = new Point(0, 0);
-    g.endPoint = new Point(0, 1);
-    w.backgroundGradient = g;
-    // 그림은 투명 바탕에 그려서 내용으로 넣는다 (여백 0, 위젯 크기에 꽉 차게)
-    const wi = w.addImage(renderSafe(kind, fam, r.data || null, today, dark, r));
-    wi.resizable = true;
-    wi.imageSize = new Size(sz.w, sz.h);
-    wi.applyFillingContentMode();
+  const r = await getData(today, kind);
+  /* 메모리 한도로 위젯이 멈추면 catch로 잡히지 않는다. 만드는 동안 표시 파일을 두고,
+     다음 실행에서 그 파일이 남아 있으면 그림 위젯은 2배 고정 배율로, 글자 위젯은 스택을 줄여(lite) 만든다 */
+  const fm = FileManager.local(), flag = docPath(RENDER_FLAG), inW = config.runsInWidget;
+  if (inW && fm.fileExists(flag)) { try { fm.writeString(docPath(glass ? LITE_FILE : X2_FILE), '1'); } catch (e) {} }
+  if (inW) { try { fm.writeString(flag, String(Date.now())); } catch (e) {} }
+  try {
+    let w;
+    if (kind === 'lock') w = makeLock(fam, r, today);
+    else if (glass) w = makeGlass(kind, fam, r, today, inW && fm.fileExists(docPath(LITE_FILE)));
+    else {
+      const dark = Device.isUsingDarkAppearance(), T = dark ? DARK : LIGHT, sz = widgetSize(fam);
+      w = new ListWidget();
+      w.setPadding(0, 0, 0, 0);
+      // 배경색은 따로: 기본 모양에서는 이 그라데이션이 보이고, 투명·색조 모양에서는 아이폰이 지운다
+      w.backgroundColor = new Color(T.bg[1][0]);
+      const g = new LinearGradient();
+      g.colors = T.bg.map(s => new Color(s[0]));
+      g.locations = T.bg.map(s => s[1]);
+      g.startPoint = new Point(0, 0);
+      g.endPoint = new Point(0, 1);
+      w.backgroundGradient = g;
+      // 그림은 투명 바탕에 그려서 내용으로 넣는다 (여백 0, 위젯 크기에 꽉 차게)
+      const x2 = inW && fm.fileExists(docPath(X2_FILE));
+      const wi = w.addImage(renderSafe(kind, fam, r.data || null, today, dark, r, x2));
+      wi.resizable = true;
+      wi.imageSize = new Size(sz.w, sz.h);
+      wi.applyFillingContentMode();
+    }
+    w.url = SERVER + '/';
+    w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60 * 1000);
+    return w;
+  } finally {
+    if (inW) { try { if (fm.fileExists(flag)) fm.remove(flag); } catch (e) {} }
   }
-  w.url = SERVER + '/';
-  w.refreshAfterDate = new Date(Date.now() + REFRESH_MIN * 60 * 1000);
-  return w;
 }
 
 /* ---------- Scriptable 앱 안에서 실행: 키 넣기 · 미리 보기 ---------- */
@@ -866,12 +1229,15 @@ async function askKey() {
     await e.presentAlert(); return false;
   }
   Keychain.set(KEY_NAME, v);
-  try { const fm = FileManager.local(); if (fm.fileExists(cachePath())) fm.remove(cachePath()); } catch (e) {}
+  removeFiles([CACHE_FILE, MAIN_CACHE_FILE]);
   return true;
 }
 async function appMenu() {
   if (!Keychain.contains(KEY_NAME) && !(await askKey())) return;
-  const items = [['하루 (큰 크기)', 'day', 'large'], ['주간 (중간 크기)', 'week', 'medium'], ['주간 (큰 크기)', 'week', 'large'],
+  const items = [['글자 메인 · main glass (큰 크기)', 'main', 'large', true], ['메인 · main (큰 크기)', 'main', 'large'],
+                 ['잠금 화면 · lock (직사각형)', 'lock', 'accessoryRectangular', true], ['잠금 화면 · lock (원형)', 'lock', 'accessoryCircular', true],
+                 ['잠금 화면 · lock (시계 위 한 줄)', 'lock', 'accessoryInline', true], ['lock (홈 화면 작은 크기)', 'lock', 'small', true],
+                 ['하루 (큰 크기)', 'day', 'large'], ['주간 (중간 크기)', 'week', 'medium'], ['주간 (큰 크기)', 'week', 'large'],
                  ['D-day (작은 크기)', 'dday', 'small'], ['D-day (중간 크기)', 'dday', 'medium'],
                  ['글자 하루 · day glass (큰 크기)', 'day', 'large', true], ['글자 주간 · week glass (중간 크기)', 'week', 'medium', true],
                  ['글자 D-day · dday glass (작은 크기)', 'dday', 'small', true]];
@@ -885,13 +1251,14 @@ async function appMenu() {
   const i = await a.presentSheet();
   if (i < 0) return;
   if (i < items.length) {
-    const w = await makeWidget(items[i][1], items[i][2], !!items[i][3]);
-    if (items[i][2] === 'small') await w.presentSmall(); else if (items[i][2] === 'medium') await w.presentMedium(); else await w.presentLarge();
+    const it = items[i], w = await makeWidget(it[1], it[2], !!it[3]);
+    const pv = { small: 'presentSmall', medium: 'presentMedium', large: 'presentLarge', accessoryRectangular: 'presentAccessoryRectangular',
+                 accessoryCircular: 'presentAccessoryCircular', accessoryInline: 'presentAccessoryInline' }[it[2]];
+    await (typeof w[pv] === 'function' ? w[pv]() : w.presentSmall());   // 잠금 화면 미리 보기가 없는 Scriptable이면 작은 크기로
   } else if (i === items.length) await askKey();
   else if (i === items.length + 1) {
     Keychain.remove(KEY_NAME);
-    const fm = FileManager.local();
-    [CACHE_FILE, RENDER_FLAG, X2_FILE].forEach(n => { try { if (fm.fileExists(docPath(n))) fm.remove(docPath(n)); } catch (e) {} });
+    removeFiles([CACHE_FILE, MAIN_CACHE_FILE, RENDER_FLAG, X2_FILE, LITE_FILE]);
   }
 }
 
@@ -899,7 +1266,9 @@ async function main() {
   const p = parseParam(args.widgetParameter);
   if (config.runsInWidget) {
     let w;
-    try { w = await makeWidget(p.kind, config.widgetFamily || 'large', p.glass); }
+    const fam = config.widgetFamily || 'large';
+    const lock = p.kind === 'lock' || String(fam).startsWith('accessory');   // 잠금 화면 크기는 늘 lock
+    try { w = await makeWidget(lock ? 'lock' : p.kind, fam, lock || p.glass); }
     catch (e) { w = errorWidget(e); }
     Script.setWidget(w);
   } else {
