@@ -1,0 +1,44 @@
+{
+  "name": "planly-desktop-widget",
+  "productName": "to do planner 위젯",
+  "version": "1.0.0",
+  "description": "to do planner 바탕화면 위젯 (Windows)",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis"
+  },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "dev.todoplanner.widget",
+    "productName": "to do planner 위젯",
+    "executableName": "todoplanner-widget",
+    "icon": "icon.png",
+    "files": [
+      "main.js",
+      "icon.png"
+    ],
+    "directories": {
+      "output": "out"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": false,
+      "createStartMenuShortcut": true,
+      "shortcutName": "to do planner 위젯",
+      "artifactName": "todoplanner-widget-setup-${version}.${ext}"
+    }
+  },
+  "allowScripts": {
+    "electron@39.8.10": true
+  }
+}

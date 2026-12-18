@@ -6,3 +6,5 @@ node_modules/
 .claude/
 wrangler.toml
 tools/shots/raw/
+desktop/node_modules/
+desktop/out/
