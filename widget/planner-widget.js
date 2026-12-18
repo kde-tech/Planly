@@ -2089,6 +2089,22 @@ async function refreshRun() {
   Safari.open(SERVER + '/');
 }
 
+/* ---------- 단축어 자동화에서 실행 (위젯도 아니고 Scriptable 앱 화면도 아닐 때) ----------
+   창(메뉴 · 알림 · 키 묻기)을 하나도 띄우지 않는다. 서버에서 새로 받아 캐시만 갱신하고,
+   단축어에는 "갱신 완료" 또는 "실패"를 돌려준다. 위젯 키가 없으면 아무것도 묻지 않고 "실패"로 끝낸다 */
+async function shortcutRun() {
+  let ok = false;
+  if (Keychain.contains(KEY_NAME)) {
+    const today = isoOf(new Date());
+    ok = true;
+    for (const kind of ['main', 'day']) {                     // 한 달치 · 8일치 캐시 둘 다
+      try { const r = await getData(today, kind); if (!r.data || r.stale) ok = false; }   // 캐시로 대신했거나 오류면 실패
+      catch (e) { ok = false; }
+    }
+  }
+  Script.setShortcutOutput(ok ? '갱신 완료' : '실패');
+}
+
 async function main() {
   const p = parseParam(args.widgetParameter);
   DEBUG = p.debug; SIZE_FORCE = p.size; FORCE_TALL = p.tall;
@@ -2106,6 +2122,8 @@ async function main() {
     Script.setWidget(w);
   } else if (args.queryParameters && args.queryParameters.refresh) {
     try { await refreshRun(); } catch (e) { console.error(e); }
+  } else if (config.runsInApp === false) {          // 단축어 · 자동화에서 실행: 창 없이 갱신만
+    try { await shortcutRun(); } catch (e) { console.error(e); try { Script.setShortcutOutput('실패'); } catch (e2) {} }
   } else {
     try { await appMenu(); }
     catch (e) { console.error(e); await errorWidget(e).presentMedium(); }
