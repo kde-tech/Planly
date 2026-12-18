@@ -77,7 +77,10 @@ async function widgetRead(req, res, url) {
   if (!code) { res.writeHead(401, { 'cache-control': 'no-store', 'content-length': 0 }); return res.end(); }
   const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'), url.searchParams.get('detail'));
   if (range.error) return send(res, 400, range);
-  send(res, 200, core.buildWidget(readDoc(code).doc, range));
+  const stored = readDoc(code), tag = core.widgetTag(stored, range);
+  if (core.tagMatches(req.headers['if-none-match'], tag)) { res.writeHead(304, { etag: tag, 'cache-control': 'no-store' }); return res.end(); }
+  res.setHeader('etag', tag);
+  send(res, 200, core.buildWidget(stored.doc, range));
 }
 
 function widgetKey(req, res) {

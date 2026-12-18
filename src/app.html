@@ -3424,12 +3424,18 @@ function syncNow(manual){
       if(res.doc && docSig(localDoc())===docSig(res.doc)){ sync.version=res.version||0; return null; }
       return pushDoc(res.version||0);
     })
-    .then(function(){ sync.state='ok'; sync.last=Date.now(); saveSyncState(); })
+    .then(function(){ sync.state='ok'; sync.last=Date.now(); saveSyncState(); widgetPing(); })
     .catch(function(e){ sync.state='err'; sync.err=(e&&e.message)||tr('нет связи'); })
     .then(function(){
       sync.busy=false; refreshSyncUI();
       if(manual) toast(sync.state==='ok'?tr('Синхронизировано'):tr('Не удалось:')+' '+sync.err);
     });
+}
+/* PC widget page (widget.html) open in this same browser: tell it the server has the new version, so it reloads now
+   instead of at its next 10-second check */
+var widgetBC=null;
+function widgetPing(){
+  try{ if(!widgetBC) widgetBC=new BroadcastChannel('planly-sync'); widgetBC.postMessage({at:Date.now()}); }catch(e){}
 }
 function scheduleSync(){
   if(!sync.code) return;

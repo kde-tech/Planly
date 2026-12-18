@@ -27,9 +27,14 @@ export async function onRequestGet({ request, env }) {
 
   // the same record /api/sync writes; cacheTtl 30 = the shortest edge cache KV allows (default 60 s)
   const raw = await env.PLANLY_SYNC.get('doc:' + code, { cacheTtl: 30 });
-  let doc = null;
-  try { doc = raw ? JSON.parse(raw).doc : null; } catch { doc = null; }
-  return json(core.buildWidget(doc, range));
+  let stored = null;
+  try { stored = raw ? JSON.parse(raw) : null; } catch { stored = null; }
+  // the planner has not changed since the widget's last answer: 304 without a body (the PC widget polls every few seconds)
+  const tag = core.widgetTag(stored, range);
+  const head = { etag: tag, 'cache-control': 'no-store' };
+  if (core.tagMatches(request.headers.get('if-none-match'), tag)) return new Response(null, { status: 304, headers: head });
+  return new Response(JSON.stringify(core.buildWidget(stored && stored.doc, range)),
+    { status: 200, headers: Object.assign({ 'content-type': 'application/json; charset=utf-8' }, head) });
 }
 
 /* everything except GET: refused, whatever the key */

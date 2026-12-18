@@ -155,4 +155,14 @@ function buildWidget(doc, range) {
   };
 }
 
-module.exports = { KEY_RE, MAX_DAYS, DETAIL_DAYS, newKey, hashKey, bearer, looksLikeKey, parseRange, buildWidget };
+/* ETag of a widget answer: the same document version and the same range give the same answer,
+   so a widget that polls often gets 304 (no body) until the planner changes.
+   Bump WIDGET_FMT when buildWidget's output changes for the same document. */
+const WIDGET_FMT = 1;
+function widgetTag(stored, range) {
+  const s = stored || {};
+  return '"w' + WIDGET_FMT + '-' + (s.version || 0) + '-' + (s.updatedAt || 0) + '-' + range.from + '-' + range.to + '-' + (range.dFrom || '') + '"';
+}
+const tagMatches = (header, tag) => String(header || '').split(',').map(x => x.trim().replace(/^W\//, '')).includes(tag);
+
+module.exports = { KEY_RE, MAX_DAYS, DETAIL_DAYS, newKey, hashKey, bearer, looksLikeKey, parseRange, buildWidget, widgetTag, tagMatches };
