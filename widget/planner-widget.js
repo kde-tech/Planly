@@ -14,6 +14,16 @@
      week        주간 위젯 (중간 크기, 큰 크기면 4칸씩 두 줄)
      dday        D-day 위젯 (작은 크기 · 중간 크기)
      day glass · week glass · dday glass   위 세 가지의 글자 위젯
+     month glass 달력만 나오는 글자 위젯: 위젯 칸 전체를 이번 달 달력으로 (TASKS · TIME TABLE 없음)
+     month       같은 구성의 그림 위젯 (기본 모양 홈 화면용, 앱의 월 달력처럼 진주빛 볼록한 칸)
+
+   month · month glass는 홈 화면 전용이고 위젯 크기에 따라 배치가 바뀐다 (잠금 화면에 넣으면 lock 모양)
+     작은 크기   숫자만 있는 작은 달력: 오늘 강조와 ★(특별한 날) · !(마감일) · •(남은 할 일) 표시만
+     중간 크기   왼쪽 숫자만 있는 달력, 오른쪽 이번 달의 다가오는 특별한 날 · 공휴일 · 마감일 "12/25 성탄절" 최대 5줄
+     큰 크기 · 아주 큰 크기(아이패드) · 세로로 긴 크기
+                 맨 위 "2026년 12월"과 가까운 D-day 칩(큰 크기 2개, 그 밖 3개), 요일 줄, 주 수만큼 줄(5~6줄)이 칸을 꽉 채운다.
+                 칸 안: 날짜 숫자(★ · !) 아래 특별한 날 → 공휴일 → 마감일 이름 한 줄씩, 맨 아래 남은 할 일 "•2".
+                 기간으로 정한 특별한 날은 칸 배경(그림 위젯은 연한 초록 띠)과, 시작 칸 · 주의 첫 칸에 이름
 
    main · main glass는 위젯 크기에 따라 배치가 바뀐다
      작은 크기   오늘 날짜 · 요일, 남은 할 일 개수, 가장 가까운 할 일 두 개
@@ -672,13 +682,13 @@ const nearLabel = (x, today) => (x.iso !== today ? fromISO(x.iso).getDate() + '�
 /* 이번 달 달력 카드 (그림). o.mini: 숫자만(중간 크기) · o.names: 칸마다 이름 줄(세로로 긴 크기) · o.chips: D-day 칩 개수 */
 function drawMonth(ctx, T, u, X, Y, Wc, Hc, data, today, o) {
   o = o || {};
-  const g = monthGrid(today), mini = !!o.mini, names = !!o.names;
-  convex(ctx, T, 'card', X, Y, Wc, Hc, Math.round((mini ? 16 : 20) * u), { u });
+  const g = monthGrid(today), mini = !!o.mini, names = !!o.names, cmp = mini || !!o.short;   // short: 작은 머리("12월") · 작은 칩
+  convex(ctx, T, 'card', X, Y, Wc, Hc, Math.round((cmp ? 16 : 20) * u), { u });
   // 머리: 2026년 12월 · 가까운 D-day 칩
-  const ip = (mini ? 7 : 10) * u, hx = X + ip, hw = Wc - ip * 2, hS = (mini ? 12 : 14) * u, hH = (mini ? 17 : 22) * u, hy = Y + (mini ? 4 : 6) * u;
-  const titleW = text(ctx, mini ? (g.month + 1) + '월' : g.year + '년 ' + (g.month + 1) + '월', hx + 2 * u, hy + (hH - hS * 1.2) / 2, hw * 0.55, hS, T.text, { w: 's' });
+  const ip = (cmp ? 7 : 10) * u, hx = X + ip, hw = Wc - ip * 2, hS = (cmp ? 12 : 14) * u, hH = (cmp ? 17 : 22) * u, hy = Y + (cmp ? 4 : 6) * u;
+  const titleW = text(ctx, cmp ? (g.month + 1) + '월' : g.year + '년 ' + (g.month + 1) + '월', hx + 2 * u, hy + (hH - hS * 1.2) / 2, hw * 0.55, hS, T.text, { w: 's' });
   if (!mini) {
-    const cs = 10 * u, chh = 19 * u, gc = 5 * u, room = hw - titleW - 10 * u, chips = [];
+    const cs = (cmp ? 8.5 : 10) * u, chh = (cmp ? 15 : 19) * u, gc = 5 * u, room = hw - titleW - 10 * u, chips = [];
     let tot = 0;
     for (const x of sortedDdays(data, today).slice(0, o.chips || 1)) {
       const label = x.n + ' ' + ddLabel(x.d), cw = Math.min(tw(label, cs, 's') + chh * 0.95, hw * 0.45);
@@ -689,10 +699,10 @@ function drawMonth(ctx, T, u, X, Y, Wc, Hc, data, today, o) {
     chips.forEach(c => { ddChip(ctx, T, cx, hy + (hH - chh) / 2, c[1], chh, c[0], c[2], cs, u); cx += c[1] + gc; });
   }
   // 요일 줄
-  const wdS = (mini ? 8 : 8.5) * u, wdY = hy + hH + (mini ? 1 : 2) * u, colW = hw / 7;
+  const wdS = (cmp ? 8 : 8.5) * u, wdY = hy + hH + (cmp ? 1 : 2) * u, colW = hw / 7;
   for (let i = 0; i < 7; i++) text(ctx, WD[i], hx + i * colW, wdY, colW, wdS, i === 0 ? T.sun : i === 6 ? T.sat : T.text2, { w: 'm', align: 'c', nofit: true });
   // 날짜 칸: 남은 높이를 주 수로 나눠 꽉 채운다
-  const gy = wdY + wdS * 1.3 + 1 * u, gBot = Y + Hc - (mini ? 5 : 6) * u, rowH = (gBot - gy) / g.weeks;
+  const gy = wdY + wdS * 1.3 + 1 * u, gBot = Y + Hc - (cmp ? 5 : 6) * u, rowH = (gBot - gy) / g.weeks;
   const numS = names ? Math.min(11 * u, rowH * 0.34) : Math.min((mini ? 10.5 : 11.5) * u, rowH * (mini ? 0.62 : 0.5));
   const mS = names ? Math.max(6.5 * u, Math.min(8 * u, rowH * 0.22)) : Math.min(7.5 * u, rowH * 0.3);
   const nl = names ? Math.max(0, Math.min(3, Math.floor((rowH - 4 * u - numS * 1.25) / (mS * 1.22)))) : 0;
@@ -802,6 +812,137 @@ function drawMainTall(ctx, T, W, H, data, today) {
   y += s1 * 1.4 + 2 * u;
   const tkW = Math.round((iw - gap) * 0.58), ttW = iw - gap - tkW;
   drawPlanner(ctx, T, u, pad, y, tkW, ttW, gap, H - pad - y, day.tasks || [], false, { minRows: 12, rowMin: 21, fs: 13.5, fsK: 0.66 });
+}
+
+/* ================= month: 달력만 (month · month glass가 함께 쓰는 것) ================= */
+const MONTH_CHIPS = { small: 1, medium: 1, large: 2, extraLarge: 3, tall: 3 };   // 머리 줄 D-day 칩 개수
+const mdOf = iso => { const p = partsOf(iso); return p[1] + '/' + p[2]; };
+/* 칸에 적을 이름: 기간 이름(시작 칸 · 주의 첫 칸 · 그 달 1일에만) → 특별한 날 → 공휴일 → 마감일 */
+function monthCellNames(data, iso, wd) {
+  return (data.ranges || []).filter(x => x.from <= iso && iso <= x.to && (x.from === iso || wd === 0 || iso.slice(8) === '01'))
+    .map(x => ({ n: x.n, c: x.red ? 'red' : 'spc', r: 1 })).concat(cellNames(dayOf(data, iso)));
+}
+/* 이번 달의 다가오는 날 n개 (오늘부터 말일까지, 가까운 순서). k: 0 특별한 날 · 1 공휴일 · 2 마감일. 진행 중인 기간은 "12/15~" */
+function monthUpcoming(data, today, n) {
+  const g = monthGrid(today), end = isoOf(new Date(g.year, g.month + 1, 0)), out = [];
+  (data.ranges || []).forEach(x => {
+    if (x.to >= today && x.from <= end) out.push({ iso: x.from < today ? today : x.from, lab: mdOf(x.from) + (x.from < today ? '~' : ''), n: x.n, k: 0, red: !!x.red });
+  });
+  for (let iso = today; iso <= end; iso = addDays(iso, 1))
+    cellNames(dayOf(data, iso)).forEach(o => out.push({ iso, lab: mdOf(iso), n: o.n, k: o.h ? 1 : o.c === 'due' ? 2 : 0, red: o.c === 'red' }));
+  return out.sort((a, b) => (a.iso < b.iso ? -1 : a.iso > b.iso ? 1 : a.k - b.k)).slice(0, n);
+}
+
+/* 그림: 작은 크기 = 숫자 달력(★ ! •), 중간 크기 = 숫자 달력 + 다가오는 날, 그 밖 = 칸마다 이름 */
+function drawMonthWidget(ctx, T, W, H, data, today, fam) {
+  if (fam === 'small') {
+    const u = Math.max(0.8, Math.min(W / 158, H / 158, 1.3)), pad = Math.round(8 * u);
+    drawMonth(ctx, T, u, pad, pad, W - pad * 2, H - pad * 2, data, today, { chips: MONTH_CHIPS.small, short: true });
+    return;
+  }
+  if (fam === 'medium') {
+    const u = Math.max(0.8, Math.min(W / 338, H / 158, 1.25)), pad = Math.round(10 * u), gap = Math.round(6 * u);
+    const iw = W - pad * 2, ih = H - pad * 2, calW = Math.round((iw - gap) * 0.5);
+    drawMonth(ctx, T, u, pad, pad, calW, ih, data, today, { mini: true });
+    drawUpcoming(ctx, T, u, pad + calW + gap, pad, iw - calW - gap, ih, data, today);
+    return;
+  }
+  drawMonthBig(ctx, T, W, H, data, today, fam);
+}
+/* 다가오는 날 카드 (중간 크기 오른쪽): 머리 "다가오는 날" · D-day 칩 하나, 그 아래 5줄 "12/25 성탄절" */
+function drawUpcoming(ctx, T, u, X, Y, Wc, Hc, data, today) {
+  convex(ctx, T, 'card', X, Y, Wc, Hc, Math.round(16 * u), { u });
+  const ip = 10 * u, hs = 9.5 * u, hh = 20 * u, hy = Y + 3 * u;
+  const lw = text(ctx, '다가오는 날', X + ip, hy + (hh - hs * 1.2) / 2, Wc * 0.5, hs, T.text2, { w: 's' });
+  const dd = sortedDdays(data, today)[0];
+  if (dd) {
+    const cs = 8.5 * u, chh = 15 * u, label = dd.n + ' ' + ddLabel(dd.d);
+    const cw = Math.min(tw(label, cs, 's') + chh * 0.95, Wc - ip * 2 - lw - 6 * u);
+    if (cw > chh * 2) ddChip(ctx, T, X + Wc - ip - cw, hy + (hh - chh) / 2, cw, chh, label, dd.d, cs, u);
+  }
+  hline(ctx, X + ip, X + Wc - ip, hy + hh, T.line, 1); hline(ctx, X + ip, X + Wc - ip, hy + hh + 1, T.lineHi, 1);
+  const N = 5, bTop = hy + hh + 1, lh = (Y + Hc - 6 * u - bTop) / N, fs = Math.min(11.5 * u, lh * 0.56);
+  const list = monthUpcoming(data, today, N);
+  for (let i = 1; i < N; i++) { hline(ctx, X + ip, X + Wc - ip, bTop + i * lh, T.line, 1); hline(ctx, X + ip, X + Wc - ip, bTop + i * lh + 1, T.lineHi, 1); }
+  if (!list.length) textMid(ctx, '이번 달 남은 날이 없어요', X + ip, bTop + lh / 2, Wc - ip * 2, fs, T.text3, { w: 'm' });
+  list.forEach((x, i) => {
+    const cy = bTop + i * lh + lh / 2;
+    const dw = textMid(ctx, x.lab, X + ip, cy, Wc * 0.4, fs, T.text, { w: 's' });
+    const color = x.k === 1 || x.red ? T.sun : x.k === 2 ? T.due : T.spc;
+    textMid(ctx, x.n, X + ip + dw + 6 * u, cy, Wc - ip * 2 - dw - 6 * u, fs, color, { w: 'm' });
+  });
+}
+/* 큰 크기 · 아주 큰 크기 · 세로로 긴 크기: 머리 줄 · 요일 줄 · 볼록한 날짜 칸(주 수만큼 줄이 남은 높이를 나눠 갖는다) */
+function drawMonthBig(ctx, T, W, H, data, today, fam) {
+  const g = monthGrid(today), u = Math.max(0.8, Math.min(W / 338, H / 354, 1.25));
+  const pad = Math.round(10 * u), gg = Math.round(4 * u), iw = W - pad * 2;
+  // 머리: 2026년 12월 · 가까운 D-day 칩
+  const hS = 15 * u, hH = 24 * u, hy = pad;
+  const titleW = text(ctx, g.year + '년 ' + (g.month + 1) + '월', pad + 4 * u, hy + (hH - hS * 1.2) / 2, iw * 0.5, hS, T.text, { w: 'b' });
+  const cs = 10 * u, chh = 20 * u, gc = 5 * u, room = iw - titleW - 14 * u, chips = [];
+  let tot = 0;
+  for (const x of sortedDdays(data, today).slice(0, MONTH_CHIPS[fam] || 3)) {
+    const label = x.n + ' ' + ddLabel(x.d), cw = Math.min(tw(label, cs, 's') + chh * 0.95, room);
+    if (chips.length && tot + gc + cw > room) break;
+    tot += (chips.length ? gc : 0) + cw; chips.push([label, cw, x.d]);
+  }
+  let hx = pad + iw - tot;
+  chips.forEach(c => { ddChip(ctx, T, hx, hy + (hH - chh) / 2, c[1], chh, c[0], c[2], cs, u); hx += c[1] + gc; });
+  // 요일 줄
+  const wdS = 9 * u, wdY = hy + hH + 3 * u, cw0 = (iw - gg * 6) / 7;
+  for (let i = 0; i < 7; i++) text(ctx, WD[i], pad + i * (cw0 + gg), wdY, cw0, wdS, i === 0 ? T.sun : i === 6 ? T.sat : T.text2, { w: 's', align: 'c', nofit: true });
+  // 날짜 칸
+  const gy = wdY + wdS * 1.3 + 4 * u, rowH = (H - pad - gy - gg * (g.weeks - 1)) / g.weeks;
+  const R = Math.min(10 * u, cw0 / 3.2, rowH / 3), cp = Math.max(3, 4 * u), inner = cw0 - cp * 2;
+  const numS = Math.max(9 * u, Math.min(13 * u, rowH * 0.27)), mS = Math.max(7.5 * u, Math.min(9.5 * u, rowH * 0.17)), nmH = mS * 1.25;
+  const bandH = Math.min(12 * u, mS * 1.4), ranges = data.ranges || [];
+  for (let wk = 0; wk < g.weeks; wk++) {
+    const y = gy + wk * (rowH + gg), rs = addDays(g.from, wk * 7), re = addDays(rs, 6), rowDates = [];
+    for (let c = 0; c < 7; c++) rowDates.push(addDays(rs, c));
+    // 이 줄에 걸친 기간: 같은 높이(차선)에 띠를 놓는다
+    const lanes = [], laneOf = new Map();
+    ranges.filter(x => x.from <= re && x.to >= rs)
+      .sort((a, b) => a.from < b.from ? -1 : a.from > b.from ? 1 : (a.to > b.to ? -1 : a.to < b.to ? 1 : 0))
+      .forEach(x => { let L = 0; while (lanes[L] && lanes[L] >= x.from) L++; lanes[L] = x.to; laneOf.set(x, L); });
+    const bandTop = y + cp + numS * 1.25;
+    rowDates.forEach((iso, c) => {
+      const x = pad + c * (cw0 + gg), d = fromISO(iso), day = dayOf(data, iso), m = calMarks(day);
+      const inM = d.getMonth() === g.month, isToday = iso === today;
+      if (inM || isToday) convex(ctx, T, 'cell', x, y, cw0, rowH, R, { u: u * 0.6, today: isToday });
+      else fillRR(ctx, x, y, cw0, rowH, R, T.chip);                      // 다른 달 날짜: 납작하고 흐린 칸
+      const red = m.hol || c === 0 || day.color === 'red';
+      const col = day.color === 'spc' ? T.spc : red ? T.sun : c === 6 ? T.sat : T.text;
+      const fade = cc => inM ? cc : [Array.isArray(cc) ? cc[0] : cc, 0.4];
+      // 날짜 숫자, 그 옆 ★(특별한 날) · !(마감일)
+      let mx = x + cp + text(ctx, String(d.getDate()), x + cp, y + cp, inner, numS, fade(col), { w: red ? 'b' : 's', nofit: true }) + 1.5 * u;
+      const my = y + cp + (numS - mS) * 0.5;
+      if (m.spc && x + cw0 - cp - mx >= mS) mx += text(ctx, '★', mx, my, x + cw0 - cp - mx, mS, fade(T.spc), { w: 'b', nofit: true }) + 1 * u;
+      if (m.due && x + cw0 - cp - mx >= mS * 0.4) text(ctx, '!', mx, my, x + cw0 - cp - mx, mS, fade(T.due), { w: 'b', nofit: true });
+      if (!inM) return;
+      // 이름: 특별한 날 → 공휴일 → 마감일 (기간은 띠로), 맨 아래 남은 할 일 "•2"
+      const left = m.left, bottom = y + rowH - cp - (left ? nmH : 0);
+      let ny = bandTop + lanes.length * (bandH + 1.5 * u) + (lanes.length ? 1.5 * u : 1 * u);
+      for (const o of cellNames(day)) {
+        if (ny + nmH > bottom + 0.5) break;
+        text(ctx, o.n, x + cp, ny, inner, mS, o.h || o.c === 'red' ? T.sun : o.c === 'due' ? T.due : T.spc, { w: 'm' });
+        ny += nmH;
+      }
+      if (left) text(ctx, '•' + left, x + cp, y + rowH - cp - mS * 1.2, inner, mS, T.text2, { w: 's' });
+    });
+    // 기간 띠: 칸 사이 틈을 건너 이어지고, 시작과 끝만 둥글다. 이름은 줄마다 띠의 첫머리에
+    ranges.forEach(x => {
+      if (!laneOf.has(x)) return;
+      const ci = rowDates.indexOf(x.from < rs ? rs : x.from), cj = rowDates.indexOf(x.to > re ? re : x.to);
+      if (ci < 0 || cj < 0) return;
+      const st = x.from >= rs, en = x.to <= re, by = bandTop + laneOf.get(x) * (bandH + 1.5 * u);
+      if (by + bandH > y + rowH - 1) return;
+      const bx0 = pad + ci * (cw0 + gg) + (st ? cp - 1 * u : (ci === 0 ? 1 : -gg / 2));
+      const bx1 = pad + cj * (cw0 + gg) + cw0 - (en ? cp - 1 * u : (cj === 6 ? 1 : -gg / 2));
+      const rad = bandH / 2;
+      fillRR(ctx, bx0, by, bx1 - bx0, bandH, 0, x.red ? T.bandRed : T.band, [st ? rad : 0, en ? rad : 0, en ? rad : 0, st ? rad : 0]);
+      text(ctx, x.n, bx0 + (st ? 4 : 3) * u, by + (bandH - mS * 0.95 * 1.2) / 2 + 0.3, bx1 - bx0 - 7 * u, mS * 0.95, x.red ? T.sun : T.spc, { w: 's' });
+    });
+  }
 }
 
 /* ---------- 안내 문구 (키 없음 · 연결 안 됨) ---------- */
@@ -1373,6 +1514,135 @@ function glassTimeRows(parent, W, H, tasks, grow) {
   if (grow) card.addSpacer();
 }
 
+/* ================= month glass: 달력만 나오는 글자 위젯 =================
+   작은 크기: 숫자 달력(★ ! •) · 중간 크기: 숫자 달력 + 다가오는 날 5줄 · 그 밖: 칸마다 이름.
+   달력 전체는 main glass와 같은 둥근 테두리 카드. 오늘 칸만 테두리 2 + 반투명 배경, 기간은 칸 배경 0.25.
+   크기를 모르면(FLEX) 칸 높이를 정하지 않고 칸 안의 spacer로 늘어나 위젯 칸을 꽉 채운다.
+   지난번에 그리다 멈췄으면(lite) 칸마다 이름을 한 줄까지만, 다가오는 날의 가로선도 뺀다. */
+function gChip(parent, label, size, bold, wide) {
+  const chip = parent.addStack();
+  chip.borderWidth = bold ? 2 : 1; chip.borderColor = glassStyle().card; chip.cornerRadius = 8;
+  chip.setPadding(1, wide ? 6 : 4, 1, wide ? 6 : 4);
+  gText(chip, label, size, { w: 's', min: 0.5 });
+}
+function glassMonth(w, fam, data, today, lite) {
+  const sz = widgetSize(fam);
+  const iw = Math.floor(sz.w - GPAD * 2) - 1, ih = Math.floor((sz.h - GPAD * 2) * (FLEX ? 0.96 : 1)) - 1;
+  if (fam === 'medium') {
+    const row = w.addStack();
+    row.layoutHorizontally();
+    row.spacing = MAIN_GAP;
+    row.size = new Size(iw, ih);
+    const calW = Math.floor((iw - MAIN_GAP) * 0.5);
+    glassMonthCard(row, calW, ih, data, today, { mode: 'mini' });
+    glassUpcoming(row, iw - MAIN_GAP - calW, ih, data, today, lite);
+    return;
+  }
+  glassMonthCard(w, iw, ih, data, today, { mode: fam === 'small' ? 'marks' : 'names', chips: MONTH_CHIPS[fam] || 3, lite, grow: FLEX });
+}
+/* 달력 카드. o.mode: mini(숫자만) · marks(숫자 아래 ★ ! •) · names(칸마다 이름) · o.chips: D-day 칩 개수 · o.grow: 칸이 늘어난다 */
+function glassMonthCard(parent, W, H, data, today, o) {
+  const S = glassStyle(), P = 6, g = monthGrid(today), big = o.mode === 'names';
+  const cal = gCard(parent, W, o.grow ? 0 : H, P);
+  const cw = Math.floor((W - P * 2) / 7), rw = cw * 7;
+  const headH = big ? 18 : 14, wdH = big ? 12 : 10;
+  // 머리: 왼쪽 "2026년 12월"(작은 달력은 "12월"), 오른쪽 가까운 D-day 칩
+  const hd = cal.addStack();
+  hd.size = new Size(rw, headH);
+  hd.layoutHorizontally(); hd.centerAlignContent();
+  hd.addSpacer(2);
+  gText(hd, big ? g.year + '년 ' + (g.month + 1) + '월' : (g.month + 1) + '월', big ? 14 : 11.5, { w: 'b', min: 0.7 });
+  hd.addSpacer();
+  sortedDdays(data, today).slice(0, o.chips || 0).forEach((x, i) => {
+    if (i) hd.addSpacer(4);
+    gChip(hd, x.n + ' ' + ddLabel(x.d), big ? 9.5 : 8, x.d === 0, big);
+  });
+  cal.addSpacer(1);
+  // 요일 줄
+  const wr = cal.addStack();
+  wr.layoutHorizontally();
+  for (let i = 0; i < 7; i++) {
+    const c = wr.addStack();
+    c.size = new Size(cw, wdH); c.centerAlignContent();
+    gText(c, WD[i], big ? 9 : 8, { w: i === 0 ? 'b' : 'm', op: 0.7, min: 0.6 });
+  }
+  // 날짜 줄: 남은 높이를 주 수로 나눠 꽉 채운다
+  const rowH = Math.floor((H - P * 2 - headH - 1 - wdH) / g.weeks * 10) / 10;
+  const numS = big ? Math.max(8, Math.min(12, rowH * 0.27)) : Math.min(o.mode === 'mini' ? 10.5 : 10, rowH * (o.mode === 'mini' ? 0.6 : 0.5));
+  const mS = big ? Math.max(7, Math.min(9, rowH * 0.17)) : Math.max(5, Math.min(7, rowH * 0.3));
+  const lineN = numS * 1.25, lineM = mS * 1.22;
+  for (let wk = 0; wk < g.weeks; wk++) {
+    const row = cal.addStack();
+    row.layoutHorizontally();
+    for (let c = 0; c < 7; c++) {
+      const iso = addDays(g.from, wk * 7 + c), d = fromISO(iso), day = dayOf(data, iso), m = calMarks(day);
+      const inM = d.getMonth() === g.month, op = inM ? 1 : 0.35, red = m.hol || c === 0 || day.color === 'red';
+      const cell = row.addStack();
+      cell.size = new Size(cw, o.grow ? 0 : rowH);
+      cell.layoutVertically();
+      if (iso === today) {
+        cell.borderWidth = 2; cell.borderColor = S.border; cell.cornerRadius = 8; cell.backgroundColor = S.fill(0.35);
+      } else if (rangeAt(data, iso)) {
+        cell.backgroundColor = S.fill(0.25);
+      }
+      if (!big) {
+        // 숫자만 (marks: 그 아래 ★ ! • 한 줄, 없으면 빈 줄로 숫자 높이를 맞춘다)
+        cell.centerAlignContent();
+        cell.addSpacer();
+        gText(cell, String(d.getDate()), numS, { w: red ? 'b' : 'r', op, min: 0.6 });
+        if (o.mode === 'marks') {
+          const mk = (m.spc ? '★' : '') + (m.due ? '!' : '') + (m.left ? '•' : '');
+          gText(cell, mk || ' ', mS, { w: 'b', op: inM ? 0.9 : 0.35, min: 0.5 });
+        }
+        cell.addSpacer();
+        continue;
+      }
+      // 날짜 숫자와 ★ · !, 그 아래 이름 한 줄씩(넘치면 …), 맨 아래 남은 할 일 "•2"
+      cell.setPadding(2, 3, 2, 2);
+      gText(cell, String(d.getDate()) + (m.spc ? '★' : '') + (m.due ? '!' : ''), numS, { w: red ? 'b' : 'r', op, min: 0.6 });
+      const left = inM ? m.left : 0;
+      if (inM) {
+        const list = monthCellNames(data, iso, c);
+        const nl = Math.max(0, Math.min(o.lite ? 1 : 4, Math.floor((rowH - 4 - lineN - (left ? lineM : 0)) / lineM)));
+        list.slice(0, nl).forEach(x => gText(cell, x.n, mS, { w: x.h ? 's' : x.r ? 'm' : 'r', op: x.c === 'due' && !x.h ? 0.75 : 0.95, min: 1 }));   // min 1: 줄이지 않고 … 로 자른다
+      }
+      cell.addSpacer();
+      if (left) gText(cell, '•' + left, mS, { w: 's', op: 0.8, min: 0.7 });
+    }
+  }
+}
+/* 다가오는 날 카드 (중간 크기 오른쪽): "다가오는 날" · D-day 칩, 5줄 "12/25 성탄절" (특별한 날 ★, 마감일 !, 공휴일은 굵게) */
+function glassUpcoming(parent, W, H, data, today, lite) {
+  const S = glassStyle(), P = 7, card = gCard(parent, W, H, P), iw = W - P * 2, labH = 13;
+  const lab = card.addStack();
+  lab.size = new Size(iw, labH); lab.layoutHorizontally(); lab.centerAlignContent();
+  gText(lab, '다가오는 날', 8, { w: 's', op: 0.7, min: 0.8 });
+  lab.addSpacer();
+  const dd = sortedDdays(data, today)[0];
+  if (dd) gChip(lab, dd.n + ' ' + ddLabel(dd.d), 8, dd.d === 0, false);
+  card.addSpacer(3);
+  const N = 5, lineH = lite ? 0 : 1, avail = H - P * 2 - labH - 3;
+  const rowH = Math.floor((avail - lineH * (N - 1)) / N * 10) / 10, fs = Math.min(11, rowH * 0.62);
+  const list = monthUpcoming(data, today, N);
+  for (let i = 0; i < N; i++) {
+    if (i > 0 && lineH) {
+      const ln = card.addStack();
+      ln.size = new Size(iw, 1); ln.backgroundColor = S.fill(0.35);
+      ln.addSpacer();
+    }
+    const r = card.addStack();
+    r.size = new Size(iw, rowH);
+    r.layoutHorizontally(); r.centerAlignContent();
+    const x = list[i];
+    if (x) {
+      gText(r, x.lab, fs, { w: 'b', min: 0.8 });
+      r.addSpacer(5);
+      gText(r, (x.k === 2 ? '!' : x.k === 0 ? '★' : '') + x.n, fs, { w: x.k === 1 ? 's' : 'r', op: x.k === 2 ? 0.8 : 1 });
+    } else if (i === 0) gText(r, '이번 달 남은 날이 없어요', fs, { op: 0.6 });
+    r.addSpacer();
+  }
+}
+
 /* ================= lock: 잠금 화면 위젯 (글자만) =================
    Parameter가 lock이거나 잠금 화면 크기(accessoryRectangular · accessoryCircular · accessoryInline)일 때.
    오늘 하루만: 테두리 칸 · 배경 · 그림 없이 addText(와 줄 맞춤용 addStack)만 쓴다.
@@ -1451,6 +1721,7 @@ function makeGlass(kind, fam, r, today, lite, raw) {
     else if (fam === 'tall') glassMainTall(w, r.data, today, lite);
     else glassMain(w, fam, r.data, today, lite);
   }
+  else if (kind === 'month') glassMonth(w, fam, r.data, today, lite);
   else if (kind === 'week') glassWeek(w, fam, r.data, today);
   else if (kind === 'dday') glassDday(w, fam, r.data, today);
   else glassDay(w, fam, r.data, today);
@@ -1478,13 +1749,13 @@ function errorWidget(e, raw) {
 
 /* ---------- 서버에서 읽기. 위젯은 최근 응답(캐시)을 먼저 쓰고, 실패하면 마지막으로 받아 둔 내용 ----------
    day · week · dday: 오늘부터 8일 (세 위젯이 캐시를 함께 쓴다)
-   main: 이번 달 달력 6주까지 (최대 42일, 할 일 제목은 오늘부터 14일만 오고 나머지 날은 개수만 온다) */
+   main · month: 이번 달 달력 6주까지 (두 위젯이 캐시를 함께 쓴다) (최대 42일, 할 일 제목은 오늘부터 14일만 오고 나머지 날은 개수만 온다) */
 function docPath(name) {
   const fm = FileManager.local();
   return fm.joinPath(fm.documentsDirectory(), name);
 }
 function rangeFor(kind, today) {
-  if (kind === 'main') { const g = monthGrid(today); return { from: g.from, to: g.to, file: MAIN_CACHE_FILE }; }
+  if (kind === 'main' || kind === 'month') { const g = monthGrid(today); return { from: g.from, to: g.to, file: MAIN_CACHE_FILE }; }
   return { from: today, to: addDays(today, DAYS_AHEAD), file: CACHE_FILE };
 }
 function readCache(file) {
@@ -1533,7 +1804,7 @@ async function getData(today, kind) {
 function parseParam(p) {
   const words = String(p || '').trim().toLowerCase().split(/[\s,]+/).filter(Boolean);
   const size = words.map(x => /^(\d{2,4})[x×*](\d{2,4})$/.exec(x)).find(Boolean);
-  const named = ['lock', 'main', 'week', 'dday', 'day'].find(k => words.includes(k));
+  const named = ['lock', 'month', 'main', 'week', 'dday', 'day'].find(k => words.includes(k));
   const kind = named || 'main';                                          // 종류를 안 적으면 main glass (debug만 적어도)
   return { kind, glass: kind === 'lock' || words.includes('glass') || !named,
            debug: words.includes('debug'), tall: words.includes('tall'), noupdate: words.includes('noupdate'), size: size ? [+size[1], +size[2]] : null };
@@ -1547,6 +1818,7 @@ function render(kind, fam, data, today, dark, msg, x2) {
     else if (fam === 'tall') drawMainTall(ctx, T, sz.w, sz.h, data, today);
     else drawMain(ctx, T, sz.w, sz.h, data, today, fam);
   }
+  else if (kind === 'month') drawMonthWidget(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'week') drawWeek(ctx, T, sz.w, sz.h, data, today, fam);
   else if (kind === 'dday') drawDday(ctx, T, sz.w, sz.h, data, today, fam);
   else drawDay(ctx, T, sz.w, sz.h, data, today, fam);
@@ -1632,7 +1904,11 @@ async function appMenu() {
                  ['하루 (큰 크기)', 'day', 'large'], ['주간 (중간 크기)', 'week', 'medium'], ['주간 (큰 크기)', 'week', 'large'],
                  ['D-day (작은 크기)', 'dday', 'small'], ['D-day (중간 크기)', 'dday', 'medium'],
                  ['글자 하루 · day glass (큰 크기)', 'day', 'large', true], ['글자 주간 · week glass (중간 크기)', 'week', 'medium', true],
-                 ['글자 D-day · dday glass (작은 크기)', 'dday', 'small', true]];
+                 ['글자 D-day · dday glass (작은 크기)', 'dday', 'small', true],
+                 ['글자 달력 · month glass (작은 크기)', 'month', 'small', true], ['글자 달력 · month glass (중간 크기)', 'month', 'medium', true],
+                 ['글자 달력 · month glass (큰 크기)', 'month', 'large', true],
+                 ['달력 · month (작은 크기)', 'month', 'small'], ['달력 · month (중간 크기)', 'month', 'medium'], ['달력 · month (큰 크기)', 'month', 'large'],
+                 ['달력 · month (세로로 긴 크기, 그림으로)', 'month', 'tall']];
   const a = new Alert();
   a.title = 'to do planner 위젯';
   a.message = '위젯 키가 저장돼 있어요. 미리 보기를 고르거나 키를 바꿀 수 있어요.';
