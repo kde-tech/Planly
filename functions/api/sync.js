@@ -26,7 +26,11 @@ const json = (obj, status = 200) =>
 
 const keyOf = code => 'doc:' + code;
 
+/* a widget key (Authorization: Bearer …) is read-only and only for /api/widget: never sync with it */
+const widgetAuth = request => /^Bearer\s/i.test(request.headers.get('authorization') || '');
+
 export async function onRequestGet({ request, env }) {
+  if (widgetAuth(request)) return json({ error: 'read_only' }, 403);
   const code = norm(new URL(request.url).searchParams.get('code') || '');
   if (!CODE_RE.test(code)) return json({ error: 'bad_code' }, 400);
   if (!allowed(code, env)) return json({ error: 'not_allowed' }, 403);
@@ -40,6 +44,7 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPut({ request, env }) {
+  if (widgetAuth(request)) return json({ error: 'read_only' }, 403);
   const code = norm(new URL(request.url).searchParams.get('code') || '');
   if (!CODE_RE.test(code)) return json({ error: 'bad_code' }, 400);
   if (!allowed(code, env)) return json({ error: 'not_allowed' }, 403);

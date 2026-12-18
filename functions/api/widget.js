@@ -1,0 +1,36 @@
+/* Planly · read-only data for home-screen widgets (Scriptable).
+   GET /api/widget?from=YYYY-MM-DD&to=YYYY-MM-DD      (at most 14 days)
+       Authorization: Bearer <widget key>              (never in the URL: a key in the query is ignored)
+   200 { v, from, to, days:[{date,color,names,tasks}], ranges, ddays }
+   401 (empty) unknown, revoked or missing key — nothing about the planner is returned
+   The key can only read this slice: no writes, no deletes, no full document.  */
+import core from '../../server/widget-core.js';
+
+const unauthorized = () => new Response(null, { status: 401, headers: { 'cache-control': 'no-store' } });
+const json = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' }
+  });
+
+export async function onRequestGet({ request, env }) {
+  if (!env.PLANLY_SYNC) return json({ error: 'no_kv_binding' }, 503);
+  const key = core.bearer(request.headers.get('authorization'));
+  if (!key) return unauthorized();
+  const code = await env.PLANLY_SYNC.get('wk:' + await core.hashKey(key));
+  if (!code) return unauthorized();
+
+  const url = new URL(request.url);
+  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'));
+  if (range.error) return json(range, 400);
+
+  const raw = await env.PLANLY_SYNC.get('doc:' + code);
+  let doc = null;
+  try { doc = raw ? JSON.parse(raw).doc : null; } catch { doc = null; }
+  return json(core.buildWidget(doc, range));
+}
+
+/* everything except GET: refused, whatever the key */
+export async function onRequest({ request }) {
+  return json({ error: 'read_only' }, 405);
+}

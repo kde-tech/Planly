@@ -3159,6 +3159,9 @@ function openSettings(){
       '<div class="hint">'+tr('Один код — один общий список. Введите его на втором устройстве, и дела будут догонять друг друга.')+'</div>'+
       (sync.code?'<div class="card"><div class="row"><span class="lbl">'+tr('Выйти с этого устройства')+'</span>'+
         '<button class="tb r" id="sLogout" style="color:var(--red)">'+tr('Выйти')+'</button></div></div>':'')+
+      '<div class="hint">'+tr('Виджет')+'</div>'+
+      '<div class="card" id="wgBox"></div>'+
+      '<div class="hint">'+tr('Ключ виджета только читает план: менять и удалять дела по нему нельзя.')+'</div>'+
       '<div class="hint">'+tr('Инструменты')+'</div>'+
       '<div class="card"><div class="row"><span class="lbl">'+tr('Разгрузить дела за период')+'</span>'+
         '<button class="tb r" id="sUnload">'+tr('Открыть')+'</button></div></div>'+
@@ -3232,7 +3235,65 @@ function openSettings(){
   $('#sClose',sh).addEventListener('click',closeSheet);
   if($('#sLogout',sh)) $('#sLogout',sh).addEventListener('click',openLogout);
   renderSyncBox($('#syncBox',sh));
+  renderWidgetBox($('#wgBox',sh));
   syncVals();
+}
+
+/* ---------- ключ виджета (Scriptable на iPhone/iPad): только чтение плана ----------
+   Сервер хранит лишь связь «хэш ключа → код». Сам ключ показываем на этом устройстве
+   (он лежит в localStorage рядом с кодом), на других — только «ключ есть». */
+var WKEY='planly.wkey', wg={st:null,busy:false};
+function wgLocal(){ try{ var r=JSON.parse(localStorage.getItem(WKEY)||'null'); return r&&r.key?r:null; }catch(e){ return null; } }
+function wgCall(action){
+  return fetch(new URL('api/widget-key',location.href).toString(),{method:'POST',cache:'no-store',
+    headers:{'content-type':'application/json'},body:JSON.stringify({code:sync.code,action:action})})
+    .then(function(r){ return r.ok?r.json():Promise.reject(r.status); });
+}
+function refreshWidgetUI(){ var b=$('#wgBox'); if(b) renderWidgetBox(b); }
+function renderWidgetBox(box){
+  function row(lbl,right){ return '<div class="row"><span class="lbl">'+lbl+'</span>'+right+'</div>'; }
+  function note(t){ return '<span style="color:var(--text-2);text-align:right;flex:1;min-width:0">'+esc(t)+'</span>'; }
+  if(!sync.code){ box.innerHTML=row(tr('Ключ виджета'),note(tr('сначала включите синхронизацию'))); return; }
+  if(!wg.st){
+    box.innerHTML=row(tr('Ключ виджета'),note(tr('проверяем…')));
+    wgCall('status').then(function(r){ wg.st=r; },function(){ wg.st={err:1}; }).then(refreshWidgetUI);
+    return;
+  }
+  if(wg.st.err){ wg.st=null; box.innerHTML=row(tr('Ключ виджета'),note(tr('недоступна по этому адресу'))); return; }
+  var loc=wgLocal();
+  if(loc&&(!wg.st.exists||loc.created!==wg.st.created)){ try{ localStorage.removeItem(WKEY); }catch(e){} loc=null; }
+  if(!wg.st.exists){
+    box.innerHTML=row(tr('Ключ виджета'),'<button class="tb r" id="wgNew" style="min-width:0">'+tr('Создать ключ виджета')+'</button>');
+  }else{
+    box.innerHTML=
+      (loc?'<div class="row"><span id="wgKey" style="flex:1;min-width:0;font:12.5px/1.35 ui-monospace,Menlo,monospace;word-break:break-all;-webkit-user-select:all;user-select:all">'+esc(loc.key)+'</span>'+
+           '<button class="tb r" id="wgCopy" style="min-width:0">'+tr('Копировать')+'</button></div>'
+          :row(tr('Ключ виджета'),note(tr('создан на другом устройстве'))))+
+      row(tr('Новый ключ (старый перестанет работать)'),'<button class="tb r" id="wgNew" style="min-width:0">'+tr('Создать')+'</button>')+
+      row(tr('Удалить ключ'),'<button class="tb r" id="wgDel" style="min-width:0;color:var(--red)">'+tr('Удалить')+'</button>');
+  }
+  function act(action){
+    if(wg.busy) return; wg.busy=true;
+    wgCall(action).then(function(r){
+      if(r.key){ try{ localStorage.setItem(WKEY,JSON.stringify({key:r.key,created:r.created})); }catch(e){}
+                 wg.st={exists:true,created:r.created}; toast(tr('Ключ виджета создан')); }
+      else { try{ localStorage.removeItem(WKEY); }catch(e){} wg.st={exists:false}; toast(tr('Ключ виджета удалён')); }
+    },function(){ toast(tr('Не удалось связаться с сервером')); }).then(function(){ wg.busy=false; refreshWidgetUI(); });
+  }
+  var nb=$('#wgNew',box), db=$('#wgDel',box), cb=$('#wgCopy',box);
+  if(nb) nb.addEventListener('click',function(){
+    if(wg.st.exists&&!confirm(tr('Создать новый ключ? Виджеты со старым ключом перестанут работать.'))) return;
+    act('create');
+  });
+  if(db) db.addEventListener('click',function(){
+    if(!confirm(tr('Удалить ключ виджета? Виджеты перестанут обновляться.'))) return;
+    act('delete');
+  });
+  if(cb) cb.addEventListener('click',function(){
+    if(navigator.clipboard&&navigator.clipboard.writeText)
+      navigator.clipboard.writeText(loc.key).then(function(){toast(tr('Ключ скопирован'));},function(){toast(tr('Не удалось скопировать'));});
+    else toast(tr('Не удалось скопировать'));
+  });
 }
 
 /* ---------- синхронизация ---------- */

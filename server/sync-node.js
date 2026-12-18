@@ -17,12 +17,16 @@
      ALLOWED_CODES  comma-separated allowlist              (default: any code accepted)
 
    GET  /api/sync?code=XXX            → { version, updatedAt, doc }
-   PUT  /api/sync?code=XXX {base,doc} → 200 { version } | 409 { version, doc } when the server is ahead   */
+   PUT  /api/sync?code=XXX {base,doc} → 200 { version } | 409 { version, doc } when the server is ahead
+   GET  /api/widget?from=&to=         → read-only slice for home-screen widgets (Authorization: Bearer <widget key>)
+   POST /api/widget-key {code,action} → status | create | delete the widget key (same as functions/api)
+   Widget keys: DATA_DIR/_widget-keys.json keeps only sha256(key) → code.   */
 
 'use strict';
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const core = require('./widget-core.js');
 
 const PORT = Number(process.env.PORT || 8787);
 const HOST = process.env.HOST || '127.0.0.1';
@@ -47,6 +51,56 @@ function writeDoc(code, obj) {
   fs.writeFileSync(tmp, JSON.stringify(obj));
   fs.renameSync(tmp, fileOf(code));           // atomic replace
 }
+/* ---------- widget keys: sha256(key) → code and code → { h, created } ---------- */
+const WKEYS = path.join(DATA_DIR, '_widget-keys.json');
+function readKeys() {
+  try { const o = JSON.parse(fs.readFileSync(WKEYS, 'utf8')); return { wk: o.wk || {}, wc: o.wc || {} }; }
+  catch { return { wk: {}, wc: {} }; }
+}
+function writeKeys(o) {
+  fs.writeFileSync(WKEYS + '.tmp', JSON.stringify(o));
+  fs.renameSync(WKEYS + '.tmp', WKEYS);
+}
+function readBody(req, res, max, cb) {
+  let text = '';
+  req.on('data', chunk => {
+    text += chunk;
+    if (text.length > max) { send(res, 413, { error: 'too_large' }); req.destroy(); }
+  });
+  req.on('end', () => { if (!res.writableEnded) cb(text); });
+}
+
+async function widgetRead(req, res, url) {
+  if (req.method !== 'GET') return send(res, 405, { error: 'read_only' });
+  const key = core.bearer(req.headers.authorization);
+  const code = key ? readKeys().wk[await core.hashKey(key)] : null;
+  if (!code) { res.writeHead(401, { 'cache-control': 'no-store', 'content-length': 0 }); return res.end(); }
+  const range = core.parseRange(url.searchParams.get('from'), url.searchParams.get('to'));
+  if (range.error) return send(res, 400, range);
+  send(res, 200, core.buildWidget(readDoc(code).doc, range));
+}
+
+function widgetKey(req, res) {
+  if (req.method !== 'POST') return send(res, 405, { error: 'method_not_allowed' });
+  if (core.looksLikeKey(req.headers.authorization)) return send(res, 403, { error: 'read_only' });
+  readBody(req, res, 4096, async text => {
+    let body;
+    try { body = JSON.parse(text); } catch { return send(res, 400, { error: 'bad_json' }); }
+    const code = norm(body && body.code);
+    if (!CODE_RE.test(code)) return send(res, 400, { error: 'bad_code' });
+    if (!allowed(code)) return send(res, 403, { error: 'not_allowed' });
+    const K = readKeys(), cur = K.wc[code] || null;
+    if (body.action === 'status') return send(res, 200, { exists: !!cur, created: cur ? cur.created : 0 });
+    if (body.action !== 'create' && body.action !== 'delete') return send(res, 400, { error: 'bad_action' });
+    if (cur) { delete K.wk[cur.h]; delete K.wc[code]; }            // the old key dies first
+    if (body.action === 'delete') { writeKeys(K); return send(res, 200, { exists: false }); }
+    const key = core.newKey(), h = await core.hashKey(key), created = Date.now();
+    K.wk[h] = code; K.wc[code] = { h, created };
+    writeKeys(K);
+    send(res, 200, { key, created });
+  });
+}
+
 /* ---------- static files ---------- */
 
 const MIME = {
@@ -108,10 +162,14 @@ function send(res, status, obj) {
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/api/widget') return widgetRead(req, res, url).catch(() => send(res, 500, { error: 'server' }));
+  if (url.pathname === '/api/widget-key') return widgetKey(req, res);
   if (url.pathname !== '/api/sync') {
     return SERVE_STATIC ? serveStatic(req, res, url.pathname) : send(res, 404, { error: 'not_found' });
   }
 
+  // a widget key is read-only and only for /api/widget
+  if (core.looksLikeKey(req.headers.authorization)) return send(res, 403, { error: 'read_only' });
   const code = norm(url.searchParams.get('code'));
   if (!CODE_RE.test(code)) return send(res, 400, { error: 'bad_code' });
   if (!allowed(code)) return send(res, 403, { error: 'not_allowed' });
