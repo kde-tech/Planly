@@ -50,12 +50,12 @@
    아이폰 glass 위젯(widget/planner-widget.js glassStyle)과 같은 규칙: 한 가지 글자색(다크 흰색 · 라이트 #1C1C1E),
    테두리 흰색 0.6(라이트 회색 #8E8E93 0.6), 카드 테두리 0.5, 오늘 칸 = 테두리 2 + 흰색 0.35, 기간 띠 0.25,
    타임테이블 블록 = 흰색 0.30 · 0.45 · 0.60 돌아가며, 빨간 날은 색 대신 굵게, 완료는 흐리게(0.42).
-   glass = 바탕화면이 너무 어지러울 때를 위해 아주 옅은 판을 깐다, clear = 판 없이 아이폰과 똑같이.
+   glass = 아이폰 홈 화면처럼 밝은 흰 유리판(흰색 0.12)을 깐다, clear = 판 없이 아이폰과 똑같이.
    글자색: 바탕화면 그림은 알 수 없어서 고른다 (&ink=w 흰색 · b 검은색 · auto 윈도우 모드). 검은 글자는 html.inkb ----- */
 html.see{
-  --ink:255,255,255;--inkC:#FFFFFF;--inv:#1C1C1E;--pane:rgba(0,0,0,.2);
+  --ink:255,255,255;--inkC:#FFFFFF;--inv:#1C1C1E;--pane:rgba(255,255,255,.12);
   --text:var(--inkC);--text2:rgba(var(--ink),.75);--text3:rgba(var(--ink),.42);--dd:var(--inkC);
-  --bd:rgba(var(--ink),.5);--line:rgba(var(--ink),.35);--lineHi:transparent;--plLine:rgba(var(--ink),.2);--plCell:transparent;
+  --bd:rgba(var(--ink),.55);--line:rgba(var(--ink),.3);--lineHi:transparent;--plLine:rgba(var(--ink),.2);--plCell:transparent;
   --chkBg:transparent;--chkBd:rgba(var(--ink),.85);--chkOn:rgba(var(--ink),.42);
   --today:rgba(var(--ink),.35);--ring:rgba(var(--ink),.6);--band:rgba(var(--ink),.25);--bandRed:rgba(var(--ink),.25);
   --sat:var(--inkC);--sun:var(--inkC);--spc:var(--inkC);--due:rgba(var(--ink),.75);
@@ -63,7 +63,7 @@ html.see{
   --f0:var(--inkC);--f1:var(--inkC);--f2:var(--inkC);--f3:var(--inkC);--f4:var(--inkC);--f5:var(--inkC);
 }
 html.see.inkb{
-  --ink:142,142,147;--inkC:#1C1C1E;--inv:#FFFFFF;--pane:rgba(255,255,255,.3);
+  --ink:142,142,147;--inkC:#1C1C1E;--inv:#FFFFFF;--pane:rgba(255,255,255,.22);
   --text2:rgba(28,28,30,.75);--text3:rgba(28,28,30,.42);--due:rgba(28,28,30,.75);
 }
 html.see body{background:transparent}
@@ -76,7 +76,8 @@ html.see .chip,html.see button{background:transparent;box-shadow:none;border-col
 html.see button.pri{background:var(--inkC);color:var(--inv);border-color:transparent}
 html.see .tr.done .ck::after{border-color:var(--inv)}
 html.see .setup input{background:transparent}
-html.see #app{text-shadow:0 1px 2px rgba(0,0,0,.35)}
+html.see #app{text-shadow:0 1px 1.5px rgba(0,0,0,.18)}
+html.clear #app{text-shadow:0 1px 2px rgba(0,0,0,.3)}
 html.see.inkb #app{text-shadow:0 1px 2px rgba(255,255,255,.5)}
 
 *{box-sizing:border-box}
@@ -210,7 +211,7 @@ body:hover .stamp{opacity:1}
 <script>
 'use strict';
 const KEY = 'planly.widgetKey', CACHE = 'planly.widget.cache';
-const POLL_MS = 10 * 1000, POLL_HIDDEN_MS = 60 * 1000;   // 10초마다 서버에 묻는다 (바뀐 게 없으면 서버가 304로 짧게 답한다)
+const POLL_MS = 5 * 1000, POLL_HIDDEN_MS = 60 * 1000;   // 5초마다 서버에 묻는다 (바뀐 게 없으면 서버가 304로 짧게 답한다)
 const KEY_RE = /^pwk\.[A-Za-z0-9_-]{43}$/;
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const QS = new URLSearchParams(location.search), DEMO = QS.has('demo');
@@ -552,7 +553,7 @@ $('bRefresh').onclick = () => load();
 $('bApp').onclick = openApp;
 $('bKey').onclick = () => showKey();
 
-/* ---------- 새로 받기: 10초마다(안 보이는 탭이면 1분마다) · 같은 브라우저의 앱이 저장하면 바로 ·
+/* ---------- 새로 받기: 5초마다(안 보이는 탭이면 1분마다) · 같은 브라우저의 앱이 저장하면 바로 ·
               다시 볼 때 · 날짜가 바뀔 때 / 다시 그리기: 창 크기가 바뀔 때 · 1분마다(지난 시간 표시) ---------- */
 let rt = 0;
 addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (DATA && $('kIn') == null) render(); }, 80); });
