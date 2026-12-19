@@ -29,6 +29,7 @@
 var PLANLY_I18N = {
  "en": {
   "Виджет": "Widget",
+  "Приложение Android": "Android app",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "The widget key can only read your plan: it can't change or delete anything.",
   "Ключ виджета": "Widget key",
   "Обновить виджет": "Refresh widget",
@@ -379,6 +380,7 @@ var PLANLY_I18N = {
  },
  "es": {
   "Виджет": "Widget",
+  "Приложение Android": "App de Android",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "La clave del widget solo lee tu plan: no puede cambiar ni borrar nada.",
   "Ключ виджета": "Clave del widget",
   "Обновить виджет": "Actualizar widget",
@@ -672,6 +674,7 @@ var PLANLY_I18N = {
  },
  "de": {
   "Виджет": "Widget",
+  "Приложение Android": "Android-App",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "Der Widget-Schlüssel kann deinen Plan nur lesen – ändern oder löschen kann er nichts.",
   "Ключ виджета": "Widget-Schlüssel",
   "Обновить виджет": "Widget aktualisieren",
@@ -965,6 +968,7 @@ var PLANLY_I18N = {
  },
  "zh": {
   "Виджет": "小组件",
+  "Приложение Android": "Android 应用",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "小组件密钥只能读取计划，不能修改或删除任何内容。",
   "Ключ виджета": "小组件密钥",
   "Обновить виджет": "刷新小组件",
@@ -1251,6 +1255,7 @@ var PLANLY_I18N = {
  },
  "hi": {
   "Виджет": "विजेट",
+  "Приложение Android": "Android ऐप",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "विजेट कुंजी आपकी योजना सिर्फ़ पढ़ सकती है: कुछ बदल या हटा नहीं सकती।",
   "Ключ виджета": "विजेट कुंजी",
   "Обновить виджет": "विजेट रीफ़्रेश करें",
@@ -1544,6 +1549,7 @@ var PLANLY_I18N = {
  },
  "ko": {
   "Виджет": "위젯",
+  "Приложение Android": "안드로이드 앱",
   "Ключ виджета только читает план: менять и удалять дела по нему нельзя.": "위젯 키로는 일정을 읽기만 할 수 있어요. 바꾸거나 지울 수는 없어요.",
   "Ключ виджета": "위젯 키",
   "Обновить виджет": "위젯 새로 고침",
@@ -2705,7 +2711,7 @@ var WD=(function(){
   return out;
 })();
 var KEEP_DAYS=14;
-var BUILD='19.12 02:26'; if(BUILD.charAt(0)==='_') BUILD='dev';
+var BUILD='19.12 15:56'; if(BUILD.charAt(0)==='_') BUILD='dev';
 function isApp(){return !!(window.navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));}
 var PRI=[{n:tr('Низкий'),c:'var(--gray)'},{n:tr('Средний'),c:'var(--accent)'},
          {n:tr('Высокий'),c:'var(--orange)'},{n:tr('Срочно'),c:'var(--red)'}];
@@ -5057,6 +5063,7 @@ function openSettings(){
       '<div class="hint">'+tr('Виджет')+'</div>'+
       '<div class="card" id="wgBox"></div>'+
       '<div class="card" id="wgRunBox" hidden></div>'+
+      '<div class="card" id="andBox" hidden></div>'+
       '<div class="hint">'+tr('Ключ виджета только читает план: менять и удалять дела по нему нельзя.')+'</div>'+
       '<div class="hint">'+tr('Инструменты')+'</div>'+
       '<div class="card"><div class="row"><span class="lbl">'+tr('Разгрузить дела за период')+'</span>'+
@@ -5133,6 +5140,7 @@ function openSettings(){
   renderSyncBox($('#syncBox',sh));
   renderWidgetBox($('#wgBox',sh));
   renderWgRun($('#wgRunBox',sh));
+  renderAndBox($('#andBox',sh));
   syncVals();
 }
 
@@ -5191,6 +5199,60 @@ function renderWidgetBox(box){
       navigator.clipboard.writeText(loc.key).then(function(){toast(tr('Ключ скопирован'));},function(){toast(tr('Не удалось скопировать'));});
     else toast(tr('Не удалось скопировать'));
   });
+}
+
+/* ---------- Android-приложение (WebView): мост к домашним виджетам ----------
+   Приложение для Android показывает этот сайт в WebView и даёт странице объект window.PlannerAndroid
+   (только страницам этого сайта). В обычном браузере, на iPhone и на ПК объекта нет — весь блок ничего не делает.
+   Сообщения приложению: {type:'key',key} — ключ виджета этого устройства; {type:'changed'} — на сервере новая версия;
+   {type:'logout'} — стереть ключ и содержимое виджетов; {type:'settings'} — открыть настройки приложения.
+   У устройства свой ключ (slot на сервере), отдельный от основного: ключ Scriptable и виджета ПК не трогаем. */
+var AND=null;
+try{ if(window.PlannerAndroid&&typeof window.PlannerAndroid.postMessage==='function') AND=window.PlannerAndroid; }catch(e){}
+function andSend(o){ if(!AND) return; try{ AND.postMessage(JSON.stringify(o)); }catch(e){} }
+var AKEY='planly.akey', andBusy=false;
+function andLocal(){ try{ var r=JSON.parse(localStorage.getItem(AKEY)||'null'); return r&&r.slot?r:null; }catch(e){ return null; } }
+function andCall(action,slot){
+  return fetch(new URL('api/widget-key',location.href).toString(),{method:'POST',cache:'no-store',
+    headers:{'content-type':'application/json'},body:JSON.stringify({code:sync.code,action:action,slot:slot})})
+    .then(function(r){ return r.ok?r.json():Promise.reject(r.status); });
+}
+function andNewSlot(){
+  var A='abcdefghijklmnopqrstuvwxyz0123456789', out='a', i, a=new Uint8Array(16);
+  crypto.getRandomValues(a);
+  for(i=0;i<16;i++) out+=A.charAt(a[i]%A.length);
+  return out;
+}
+/* вошли в планер: у приложения должен быть ключ. Нет ключа (или его удалили на сервере) — создаём сами */
+function andKey(){
+  if(!AND||!sync.code||andBusy) return;
+  var loc=andLocal();
+  if(!loc){ loc={slot:andNewSlot()}; try{ localStorage.setItem(AKEY,JSON.stringify(loc)); }catch(e){} }
+  if(loc.key) andSend({type:'key',key:loc.key});          // сразу, чтобы виджеты работали и без сети
+  andBusy=true;
+  andCall('status',loc.slot).then(function(st){
+    if(!st||st.slot!==loc.slot) return;                   // старый сервер без slot: create отозвал бы основной ключ
+    if(loc.key&&st.exists&&st.created===loc.created) return;
+    return andCall('create',loc.slot).then(function(r){
+      if(!r||!r.key||r.slot!==loc.slot) return;
+      try{ localStorage.setItem(AKEY,JSON.stringify({slot:loc.slot,key:r.key,created:r.created})); }catch(e){}
+      andSend({type:'key',key:r.key});
+    });
+  }).catch(function(){}).then(function(){ andBusy=false; });
+}
+/* выход: приложение стирает ключ и виджеты, ключ устройства удаляем и на сервере (ждём не дольше 2,5 с) */
+function andBye(){
+  andSend({type:'logout'});
+  var loc=andLocal();
+  if(!loc||!sync.code) return Promise.resolve();
+  return Promise.race([andCall('delete',loc.slot).catch(function(){}),
+    new Promise(function(res){ setTimeout(res,2500); })]);
+}
+function renderAndBox(box){
+  if(!box||!AND) return;
+  box.hidden=false;
+  box.innerHTML='<div class="row"><span class="lbl">'+tr('Приложение Android')+'</span><button class="tb r" id="andSet" style="min-width:0">'+tr('Настройки')+'</button></div>';
+  $('#andSet',box).addEventListener('click',function(){ andSend({type:'settings'}); });
 }
 
 /* ---------- синхронизация ---------- */
@@ -5303,6 +5365,7 @@ function pushDoc(base,isRetry){
 function syncNow(manual){
   if(!sync.code||sync.busy) return null;
   sync.busy=true; sync.state='sync'; sync.err=''; refreshSyncUI();
+  var moved=false;   // что-то пришло с сервера или ушло на него (нужно только Android-приложению)
   return fetch(apiURL()+'?code='+encodeURIComponent(sync.code),{cache:'no-store'})
     .then(function(r){
       if(r.status===403) throw new Error(tr('код не разрешён на сервере'));
@@ -5310,12 +5373,13 @@ function syncNow(manual){
       return r.json();
     })
     .then(function(res){
-      applyRemote(res.doc);
+      moved=!!applyRemote(res.doc);
       // если после слияния наш документ совпал с серверным — записывать нечего
       if(res.doc && docSig(localDoc())===docSig(res.doc)){ sync.version=res.version||0; return null; }
+      moved=true;
       return pushDoc(res.version||0);
     })
-    .then(function(){ sync.state='ok'; sync.last=Date.now(); saveSyncState(); widgetPing(); })
+    .then(function(){ sync.state='ok'; sync.last=Date.now(); saveSyncState(); widgetPing(); if(moved) andSend({type:'changed'}); })
     .catch(function(e){ sync.state='err'; sync.err=(e&&e.message)||tr('нет связи'); })
     .then(function(){
       sync.busy=false; refreshSyncUI();
@@ -5530,7 +5594,10 @@ function wipeDevice(){
     }));
   }).catch(function(){});
 }
-function logoutNow(){ wipeDevice().then(function(){ location.reload(); }); }
+function logoutNow(){
+  if(AND){ andBye().then(wipeDevice).then(function(){ location.reload(); }); return; }
+  wipeDevice().then(function(){ location.reload(); });
+}
 /* перед выходом стараемся отправить последние правки */
 function syncFlush(){
   return new Promise(function(done){
@@ -5768,9 +5835,9 @@ applyTheme();
 })();
 render();
 setMode(S.settings.mode);
-if(gated) showGate();
+if(gated){ showGate(); andSend({type:'logout'}); }
 else{
-  if(sync.code) syncNow(false);
+  if(sync.code){ syncNow(false); andKey(); }
   try{ if(sessionStorage.getItem('planly.msg')==='moved'){ sessionStorage.removeItem('planly.msg'); setTimeout(function(){ toast(tr('Данные этого устройства перенесены в ваш планер')); },400); } }catch(e){}
 }
 setInterval(function(){ if(sync.code&&!document.hidden) syncNow(false); },120000);

@@ -1,0 +1,17 @@
+# 빌드 결과물·캐시
+build/
+.gradle/
+.kotlin/
+.idea/
+captures/
+*.iml
+# PC마다 다른 경로 (SDK 위치)
+local.properties
+# 서명 키·비밀번호·빌드된 앱은 절대 저장소에 넣지 않는다
+*.jks
+*.keystore
+*.p12
+signing.properties
+keystore.properties
+*.apk
+*.aab

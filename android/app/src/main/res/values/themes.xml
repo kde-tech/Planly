@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 밝은 테마: WebView가 웹 페이지에 prefers-color-scheme: light 를 알린다 -->
+    <style name="Theme.TodoPlanner" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bar</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

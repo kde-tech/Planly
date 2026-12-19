@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">to do planner</string>
+    <string name="offline_title">인터넷에 연결되지 않았어요</string>
+    <string name="offline_body">처음 한 번은 인터넷이 연결된 상태에서 열어야 이후 오프라인에서도 열 수 있어요.</string>
+    <string name="offline_retry">다시 시도</string>
+    <string name="no_browser">이 링크를 열 앱이 없어요</string>
+
+    <!-- 앱 설정 화면 -->
+    <string name="settings_title">안드로이드 앱 설정</string>
+    <string name="settings_widget_section">홈 화면 위젯</string>
+    <string name="settings_key">위젯 연결</string>
+    <string name="settings_key_yes">연결됨</string>
+    <string name="settings_key_no">연결 안 됨 (로그인하면 자동으로 연결돼요)</string>
+    <string name="settings_last">마지막 갱신</string>
+    <string name="settings_last_none">아직 없음</string>
+    <string name="settings_last_unauth">위젯 키가 만료됨 (앱을 다시 열면 새로 연결돼요)</string>
+    <string name="settings_last_offline">오프라인 (마지막 성공: %1$s)</string>
+    <string name="settings_midnight">자정 갱신</string>
+    <string name="settings_midnight_last">마지막: %1$s</string>
+    <string name="settings_midnight_never">마지막: 아직 없음</string>
+    <string name="settings_midnight_next">다음 예약: %1$s</string>
+    <string name="settings_midnight_off">예약 없음 (홈 화면에 위젯이 없어요)</string>
+    <string name="settings_refresh">지금 갱신</string>
+    <string name="settings_refreshing">받아 오는 중…</string>
+    <string name="settings_hint">위젯 키는 읽기 전용이고, 이 기기 안에 암호화해서 보관해요. 로그아웃하면 키와 위젯 내용이 지워져요.</string>
+
+    <!-- 홈 화면 위젯 -->
+    <string name="widget_main_label">통합 (달력 · 할 일 · 타임테이블)</string>
+    <string name="widget_main_desc">이번 달 달력과 오늘의 할 일, 타임테이블을 한 번에 보여 줘요. 크기를 자유롭게 바꿀 수 있어요.</string>
+    <string name="widget_day_label">하루 (할 일 · 타임테이블)</string>
+    <string name="widget_day_desc">오늘 날짜와 할 일, 타임테이블을 보여 줘요. 크기를 자유롭게 바꿀 수 있어요.</string>
+    <string name="widget_week_label">주간 (오늘부터 8일)</string>
+    <string name="widget_week_desc">오늘부터 8일 동안의 날짜 이름과 남은 할 일을 보여 줘요. 크게 키우면 할 일 제목도 보여요.</string>
+    <string name="widget_month_label">달력 (이번 달)</string>
+    <string name="widget_month_desc">이번 달 달력에 날짜 이름과 남은 할 일을 보여 줘요. 크기를 자유롭게 바꿀 수 있어요.</string>
+    <string name="widget_dday_label">디데이</string>
+    <string name="widget_dday_desc">D-day를 가까운 순서로 보여 줘요. 크기를 자유롭게 바꿀 수 있어요.</string>
+    <string name="widget_refresh">새로 고침</string>
+    <string name="widget_refreshing">갱신 중…</string>
+    <string name="widget_offline">오프라인</string>
+    <string name="widget_stamp">%1$s 갱신</string>
+    <string name="widget_login_title">앱을 열어 로그인해 주세요</string>
+    <string name="widget_login_msg">to do planner 앱에서 로그인하면 위젯이 자동으로 연결돼요.</string>
+    <string name="widget_empty_title">아직 받은 내용이 없어요</string>
+    <string name="widget_empty_msg">오른쪽 아래 구석의 새로 고침을 누르거나 앱을 한 번 열어 주세요.</string>
+
+    <!-- 위젯 설정 화면 -->
+    <string name="wcfg_label">위젯 모양</string>
+    <string name="wcfg_title">위젯 모양</string>
+    <string name="wcfg_style">모양</string>
+    <string name="wcfg_glass">투명 (배경화면이 비쳐 보여요)</string>
+    <string name="wcfg_pearl">진주빛 (앱과 같은 색)</string>
+    <string name="wcfg_ink">글자색 (투명 모양일 때)</string>
+    <string name="wcfg_ink_light">밝게 (어두운 배경화면에)</string>
+    <string name="wcfg_ink_dark">어둡게 (밝은 배경화면에)</string>
+    <string name="wcfg_hint">나중에 바꾸려면 홈 화면에서 위젯을 길게 눌러 \"설정\"을 눌러 주세요.</string>
+    <string name="wcfg_done">완료</string>
+</resources>

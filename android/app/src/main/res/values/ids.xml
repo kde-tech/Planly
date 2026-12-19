@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="wcfg_glass" type="id" />
+    <item name="wcfg_pearl" type="id" />
+    <item name="wcfg_ink_light" type="id" />
+    <item name="wcfg_ink_dark" type="id" />
+</resources>

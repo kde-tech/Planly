@@ -19,7 +19,7 @@
    GET  /api/sync?code=XXX            → { version, updatedAt, doc }
    PUT  /api/sync?code=XXX {base,doc} → 200 { version } | 409 { version, doc } when the server is ahead
    GET  /api/widget?from=&to=         → read-only slice for home-screen widgets (Authorization: Bearer <widget key>)
-   POST /api/widget-key {code,action} → status | create | delete the widget key (same as functions/api)
+   POST /api/widget-key {code,action[,slot]} → status | create | delete the widget key (same as functions/api)
    Widget keys: DATA_DIR/_widget-keys.json keeps only sha256(key) → code.   */
 
 'use strict';
@@ -92,15 +92,19 @@ function widgetKey(req, res) {
     const code = norm(body && body.code);
     if (!CODE_RE.test(code)) return send(res, 400, { error: 'bad_code' });
     if (!allowed(code)) return send(res, 403, { error: 'not_allowed' });
-    const K = readKeys(), cur = K.wc[code] || null;
-    if (body.action === 'status') return send(res, 200, { exists: !!cur, created: cur ? cur.created : 0 });
+    // optional slot: a separate key of one device (the Android app), apart from the main key
+    const slot = body.slot == null || body.slot === '' ? '' : String(body.slot);
+    if (slot && !/^[a-z0-9]{1,24}$/.test(slot)) return send(res, 400, { error: 'bad_slot' });
+    const tag = slot ? { slot } : {}, ck = code + (slot ? ':' + slot : '');
+    const K = readKeys(), cur = K.wc[ck] || null;
+    if (body.action === 'status') return send(res, 200, Object.assign({ exists: !!cur, created: cur ? cur.created : 0 }, tag));
     if (body.action !== 'create' && body.action !== 'delete') return send(res, 400, { error: 'bad_action' });
-    if (cur) { delete K.wk[cur.h]; delete K.wc[code]; }            // the old key dies first
-    if (body.action === 'delete') { writeKeys(K); return send(res, 200, { exists: false }); }
+    if (cur) { delete K.wk[cur.h]; delete K.wc[ck]; }              // the old key dies first
+    if (body.action === 'delete') { writeKeys(K); return send(res, 200, Object.assign({ exists: false }, tag)); }
     const key = core.newKey(), h = await core.hashKey(key), created = Date.now();
-    K.wk[h] = code; K.wc[code] = { h, created };
+    K.wk[h] = code; K.wc[ck] = { h, created };
     writeKeys(K);
-    send(res, 200, { key, created });
+    send(res, 200, Object.assign({ key, created }, tag));
   });
 }
 

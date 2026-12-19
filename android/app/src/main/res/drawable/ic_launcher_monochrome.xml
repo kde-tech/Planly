@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 테마 아이콘(Android 13+ / One UI 아이콘 색 맞춤)용 한 가지 색 모양 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.6"
+        android:pathData="M37.152,34.92a0.792,0.792 0,0 1,0.792,0.792v36.576a0.792,0.792 0,0 1,-1.584,0v-36.576a0.792,0.792 0,0 1,0.792,-0.792z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M47.304,36.36h21.312a3.744,3.744 0,0 1,3.744,3.744v2.952a3.744,3.744 0,0 1,-3.744,3.744h-21.312a3.744,3.744 0,0 1,-3.744,-3.744v-2.952a3.744,3.744 0,0 1,3.744,-3.744z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M46.584,50.04h14.832a3.024,3.024 0,0 1,3.024,3.024v2.232a3.024,3.024 0,0 1,-3.024,3.024h-14.832a3.024,3.024 0,0 1,-3.024,-3.024v-2.232a3.024,3.024 0,0 1,3.024,-3.024z" />
+    <path android:fillColor="#FFFFFF" android:fillAlpha="0.6"
+        android:pathData="M47.304,61.56h18.432a3.744,3.744 0,0 1,3.744,3.744v4.032a3.744,3.744 0,0 1,-3.744,3.744h-18.432a3.744,3.744 0,0 1,-3.744,-3.744v-4.032a3.744,3.744 0,0 1,3.744,-3.744z" />
+</vector>

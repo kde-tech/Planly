@@ -8,3 +8,16 @@ wrangler.toml
 tools/shots/raw/
 desktop/node_modules/
 desktop/out/
+
+# 안드로이드 앱: 서명 키·비밀번호·APK·로컬 경로는 올리지 않음
+*.jks
+*.keystore
+*.p12
+signing.properties
+*.apk
+*.aab
+android/local.properties
+android/build/
+android/app/build/
+android/.gradle/
+android/.kotlin/

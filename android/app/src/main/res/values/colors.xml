@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 웹 앱 진주빛 테마의 바탕색 (페이지가 뜨기 전, 상태 바 뒤) -->
+    <color name="bar">#E0DCD2</color>
+    <color name="text">#2B2924</color>
+    <color name="text2">#6F6858</color>
+    <color name="accent">#B8924A</color>
+    <color name="card">#F4F2EC</color>
+    <color name="icon_bg_top">#F4F2EC</color>
+    <color name="icon_bg_bottom">#E0DCD2</color>
+    <color name="icon_gold">#B8924A</color>
+    <color name="icon_gold2">#D2BB86</color>
+</resources>
